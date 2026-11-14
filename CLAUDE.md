@@ -1,0 +1,65 @@
+# Infinite Notion — Frontend
+
+SPA React untuk Infinite Notion, web app ala Notion untuk internal Infinite Learning. Backend ada di repo terpisah (`Infinite-Notion-API`), biasanya di folder sebelah: `../backend`.
+
+Sebelum membuat atau mengubah UI, baca skill `infinite-notion-design` (`.claude/skills/infinite-notion-design/SKILL.md`).
+
+## Perintah
+
+| Perintah | Fungsi |
+|---|---|
+| `pnpm dev` | Dev server di http://localhost:5173 |
+| `pnpm build` | Build produksi ke `dist/` |
+| `pnpm lint` | Biome + penjaga aturan brand (`scripts/check-brand.ts`) |
+| `pnpm format` | Format dan perbaiki otomatis dengan Biome |
+| `pnpm typecheck` | `tsc --noEmit` |
+| `pnpm test` | Unit test (Vitest + Testing Library) |
+| `pnpm e2e` | Test end-to-end (Playwright, menyalakan dev server sendiri) |
+| `pnpm api:generate` | Generate `src/lib/api/schema.d.ts` dari `../backend/openapi.json` |
+
+Pekerjaan dianggap selesai jika `lint`, `typecheck`, dan `test` lolos.
+
+Setup pertama: `corepack enable pnpm`, `pnpm install`, salin `.env.example` menjadi `.env`. Untuk e2e: `pnpm exec playwright install chromium`.
+
+## Stack
+
+React 19, Vite, TypeScript strict, TanStack Router (file-based), TanStack Query, Zustand, Tailwind CSS v4, shadcn/ui gaya `base-nova` di atas Base UI, Inter Variable, `openapi-fetch`. Editor (mulai Fase 3): BlockNote + Yjs + Hocuspocus.
+
+## Struktur
+
+```
+src/
+  routes/            route file-based; `_app` = layout halaman yang butuh login
+  routeTree.gen.ts   hasil generate plugin router; di-commit, jangan diedit
+  components/ui/     komponen shadcn
+  components/        komponen bersama lintas fitur
+  features/<fitur>/  komponen, hook, dan strings.ts milik satu fitur
+  lib/api/           client.ts (client bersama), create-client.ts, schema.d.ts (hasil generate)
+  lib/               env.ts, query.ts, utils.ts
+  styles/globals.css token warna, font, utilitas brand
+  test/setup.ts      setup Vitest
+e2e/                 test Playwright
+scripts/             check-brand.ts
+```
+
+## Konvensi
+
+- File `kebab-case`, komponen React `PascalCase`, impor memakai alias `@/`.
+- Teks antarmuka berbahasa Indonesia dan dikumpulkan di `strings.ts` per fitur, tidak ditulis langsung di JSX.
+- Ungu brand (`#8a3dff`) hanya aksen dan tidak pernah jadi warna teks. `pnpm lint` menolaknya.
+- Server state lewat TanStack Query, state antarmuka lewat Zustand. Aksi metadata dibuat optimistic dengan rollback.
+- ID halaman dan file dibuat di client (UUID v7) supaya pembuatan bisa optimistic.
+- Tidak ada URL yang di-hardcode; pakai `env` dari `@/lib/env`.
+- File test di dalam `src/routes/` harus berawalan `-` (contoh `-routes.test.tsx`) supaya tidak dianggap route.
+- Semua panggilan API lewat `api` dari `@/lib/api/client`; cookie sesi ikut terkirim karena `credentials: "include"`.
+
+## Kontrak API
+
+Backend mengekspor `openapi.json` (`pnpm openapi:export` di repo backend). Setelah kontrak berubah, jalankan `pnpm api:generate` di sini dan commit `schema.d.ts`. File itu di-commit supaya build Vercel tidak bergantung pada backend.
+
+## Hal yang perlu diketahui
+
+- **Biome dikunci di 2.6.5.** Windows (Smart App Control) di mesin dev memblokir `biome.exe` rilis yang masih terlalu baru. Naikkan versi hanya setelah `pnpm exec biome --version` terbukti jalan.
+- **`api:generate` berjalan lewat `pnpm dlx` dengan TypeScript 5.9.3.** `openapi-typescript` belum mendukung TypeScript 7 yang dipakai project ini. Versi keduanya dikunci di script.
+- **Akhir baris selalu LF** (`.gitattributes`), termasuk di Windows.
+- Commit kecil dengan Conventional Commits. Jangan commit `.env`.
