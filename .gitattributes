@@ -1,2 +1,3 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Semua file teks memakai LF di semua OS. Tanpa ini Git di Windows mengubahnya
+# menjadi CRLF saat checkout, lalu Biome (yang memformat dengan LF) menganggapnya salah.
+* text=auto eol=lf

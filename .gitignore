@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+*.log
+
+# Hasil Playwright
+test-results/
+playwright-report/
+
+# Vercel
+.vercel/
+
+# Secret tidak pernah di-commit. Hanya .env.example yang masuk repo.
+.env
+.env.*
+!.env.example
