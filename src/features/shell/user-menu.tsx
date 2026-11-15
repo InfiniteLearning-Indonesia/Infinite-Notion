@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { signOut } from "@/features/auth/auth-client";
 import type { Me } from "@/features/auth/me";
+import { clearLocalDocuments } from "@/features/editor/constants";
 import { parseTheme, useThemeStore } from "@/features/theme/theme";
 import { shellStrings } from "./strings";
 
@@ -36,6 +37,8 @@ export function UserMenu({ me }: { me: Me }) {
     // dibawa ke halaman masuk; guard di sana menanyakan ulang status sesi ke server.
     await signOut().catch(() => {});
     queryClient.clear();
+    // Isi halaman yang tersimpan di perangkat ini ikut dibuang.
+    await clearLocalDocuments();
     await router.navigate({ to: "/login" });
   }
 

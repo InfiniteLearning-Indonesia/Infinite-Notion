@@ -6,6 +6,8 @@ export const E2E_WEB_PORT = 5174;
 export const E2E_API_PORT = 3101;
 export const E2E_WEB_URL = `http://localhost:${E2E_WEB_PORT}`;
 export const E2E_API_URL = `http://localhost:${E2E_API_PORT}`;
+export const E2E_COLLAB_PORT = 3102;
+export const E2E_COLLAB_URL = `ws://localhost:${E2E_COLLAB_PORT}`;
 
 // E2E_PREVIEW=1 menjalankan test di atas hasil build produksi, bukan dev server. Dipakai
 // untuk mengukur performa: build dev React jauh lebih lambat dan angkanya menyesatkan.
@@ -24,10 +26,27 @@ export default defineConfig({
     baseURL: E2E_WEB_URL,
     trace: "on-first-retry",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  // `pages.spec.ts` dan `editor.spec.ts` berbagi satu workspace dan mengosongkan halamannya,
+  // jadi keduanya tidak boleh berjalan bersamaan: editor menunggu halaman selesai. File lain
+  // tetap paralel.
+  projects: [
+    {
+      name: "chromium",
+      testIgnore: [/pages\.spec\.ts/, /editor\.spec\.ts/],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    { name: "halaman", testMatch: /pages\.spec\.ts/, use: { ...devices["Desktop Chrome"] } },
+    {
+      name: "editor",
+      testMatch: /editor\.spec\.ts/,
+      dependencies: ["halaman"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+  ],
   webServer: [
     {
-      // Backend sungguhan dalam NODE_ENV=test di atas database test yang dikosongkan.
+      // Backend sungguhan (API dan collab) dalam NODE_ENV=test di atas database test yang
+      // dikosongkan.
       // Butuh repo backend di ../backend dan TEST_DATABASE_URL di ../backend/.env.
       command: "pnpm --dir ../backend start:e2e",
       url: `${E2E_API_URL}/health`,
@@ -35,6 +54,7 @@ export default defineConfig({
       timeout: 60_000,
       env: {
         API_PORT: String(E2E_API_PORT),
+        COLLAB_PORT: String(E2E_COLLAB_PORT),
         API_URL: E2E_API_URL,
         WEB_ORIGIN: E2E_WEB_URL,
       },
@@ -46,7 +66,7 @@ export default defineConfig({
       timeout: 120_000,
       env: {
         VITE_API_URL: E2E_API_URL,
-        VITE_COLLAB_URL: "ws://localhost:3102",
+        VITE_COLLAB_URL: E2E_COLLAB_URL,
       },
     },
   ],

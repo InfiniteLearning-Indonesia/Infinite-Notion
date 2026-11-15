@@ -83,6 +83,14 @@ Spasi mengikuti grid 4px (skala Tailwind bawaan). Pakai `gap-*`, bukan margin an
 - Tombol aksi baris (menu, tambah anak) baru tampil saat baris di-hover, difokus, atau menunya terbuka; di layar sentuh selalu tampil.
 - Penanda tempat jatuh saat menyeret: garis 2px `bg-brand` di antara baris, atau latar `bg-brand-soft` pada baris yang akan menjadi induk.
 
+### Editor dokumen
+
+- Kolom isi sejajar dengan judul halaman; pegangan blok (tambah, seret) muncul di gutter kiri saat blok di-hover.
+- Gaya isi dokumen diatur di `src/features/editor/editor.css`, bukan lewat kelas utilitas: skala judul mengikuti tabel tipografi, tautan memakai warna teks dengan garis bawah, blok terpilih memakai aksen brand transparan.
+- Animasi bawaan BlockNote pada ukuran huruf dan margin dimatikan.
+- Cursor kolaborator dan lingkar avatarnya memakai warna dari `src/features/editor/palette.ts`; label namanya selalu berteks putih. Warna baru di palet harus punya kontras minimal 4.5:1 terhadap putih.
+- Status simpan di topbar selalu berupa ikon dan teks ("Tersimpan", "Menyimpan…", "Offline"), tidak pernah warna saja.
+
 ## 4. Motion
 
 Gerak dipakai untuk menjelaskan perubahan, bukan menghias.

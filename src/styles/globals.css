@@ -4,6 +4,10 @@
 /* Inter Variable dengan sumbu optical size, di-host sendiri (tanpa request ke Google Fonts). */
 @import "@fontsource-variable/inter/opsz.css";
 
+/* Menu editor (BlockNote varian shadcn) memakai kelas utilitas Tailwind, jadi Tailwind harus
+   memindai paketnya. Tanpa baris ini menu editor tampil tanpa gaya. */
+@source "../../node_modules/@blocknote/shadcn";
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {

@@ -1,7 +1,6 @@
 export const pageStrings = {
   untitled: "Tanpa judul",
   titleLabel: "Judul halaman",
-  bodyPlaceholder: "Isi halaman akan bisa diedit di sini setelah editor terpasang.",
   newPage: "Halaman baru",
   addChild: "Tambah halaman di dalamnya",
   moreActions: "Aksi lainnya",

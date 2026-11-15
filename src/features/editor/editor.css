@@ -1,0 +1,92 @@
+/*
+ * Menyamakan tampilan editor BlockNote dengan design system Infinite Notion
+ * (lihat skill infinite-notion-design). Hanya dimuat bersama chunk editor.
+ *
+ * Komponen menu BlockNote (varian shadcn) sudah memakai token aplikasi lewat kelas
+ * Tailwind; yang diatur di sini adalah area isi dokumen.
+ */
+
+/* Latar dan warna teks mengikuti halaman, bukan palet bawaan BlockNote. */
+.bn-container .bn-editor {
+  background-color: transparent;
+  color: inherit;
+  /* Kolom teks sejajar dengan judul halaman; pegangan blok berada di gutter kiri. */
+  padding-inline: 0;
+}
+
+.bn-container .bn-default-styles {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+}
+
+.bn-container .bn-block-outer {
+  line-height: 1.625;
+  /* BlockNote menganimasikan margin dan ukuran huruf saat jenis blok berubah. Aplikasi ini
+     hanya menganimasikan transform dan opacity, jadi keduanya dimatikan. */
+  transition: none;
+}
+
+.bn-container .bn-block-content {
+  transition: none;
+}
+
+/* Skala judul di dalam dokumen: 30px, 24px, 20px. */
+.bn-container .bn-editor [data-content-type="heading"] {
+  --level: 1.875rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+
+.bn-container .bn-editor [data-content-type="heading"][data-level="2"] {
+  --level: 1.5rem;
+  font-weight: 600;
+}
+
+.bn-container .bn-editor [data-content-type="heading"][data-level="3"] {
+  --level: 1.25rem;
+  font-weight: 600;
+  letter-spacing: normal;
+}
+
+.bn-container .bn-editor [data-content-type="heading"][data-level="4"],
+.bn-container .bn-editor [data-content-type="heading"][data-level="5"],
+.bn-container .bn-editor [data-content-type="heading"][data-level="6"] {
+  --level: 1rem;
+  font-weight: 600;
+  letter-spacing: normal;
+}
+
+/* Tautan memakai warna teks biasa dengan garis bawah; ungu tidak pernah jadi warna teks. */
+.bn-container .bn-editor a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.bn-container .bn-inline-content code {
+  border-radius: calc(var(--radius) * 0.4);
+  background-color: var(--muted);
+  padding: 0.1em 0.3em;
+  font-size: 0.875em;
+}
+
+/* Blok yang sedang dipilih atau menjadi tujuan seret: aksen brand, bukan biru bawaan. */
+.bn-container .bn-block-content.ProseMirror-selectednode > *::after,
+.bn-container .ProseMirror-selectednode > .bn-block-content > *::after,
+.bn-container .bn-block-content .ProseMirror-selectednode::after,
+.bn-container .bn-block-outer[data-drop-target="true"]::after {
+  background-color: color-mix(in oklab, var(--brand) 8%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--brand) 40%, transparent);
+}
+
+.bn-container .bn-inline-content .ProseMirror-selectednode::after {
+  background-color: color-mix(in oklab, var(--brand) 28%, transparent);
+  box-shadow: none;
+}
+
+/* Label nama pada cursor kolaborator: teks putih di atas warna orang itu. */
+.bn-container .bn-collaboration-cursor__base[data-active] .bn-collaboration-cursor__label {
+  color: white;
+  font-weight: 500;
+}

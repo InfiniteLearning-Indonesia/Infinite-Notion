@@ -1,12 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { preloadEditor } from "@/features/editor/lazy-editor";
 import { PageView } from "@/features/pages/page-view";
 
 export const Route = createFileRoute("/_app/p/$pageId")({
+  // Router menjalankan loader saat link halaman di-hover, jadi chunk editor sudah diunduh
+  // sebelum halamannya dibuka.
+  loader: () => preloadEditor(),
   component: PageRoute,
 });
 
 function PageRoute() {
   const { pageId } = Route.useParams();
-  // `key` membuat state judul (dan nanti editor) dibuat ulang saat pindah halaman.
-  return <PageView key={pageId} pageId={pageId} />;
+  const { me } = Route.useRouteContext();
+  // `key` membuat state judul dan editor dibuat ulang saat pindah halaman.
+  return <PageView key={pageId} pageId={pageId} user={me.user} />;
 }

@@ -28,6 +28,14 @@ vi.mock("@/lib/api/client", async () => {
   };
 });
 
+// Editor butuh IndexedDB dan WebSocket yang tidak ada di jsdom; ia diuji lewat e2e.
+vi.mock("@/features/editor/lazy-editor", () => ({
+  LazyPageEditor: ({ pageId }: { pageId: string }) => (
+    <div data-testid="editor" data-page={pageId} />
+  ),
+  preloadEditor: vi.fn(),
+}));
+
 vi.mock("@/features/auth/auth-client", () => ({
   signInWithGoogle,
   signOut: vi.fn(async () => {}),
@@ -189,6 +197,8 @@ describe("halaman", () => {
     );
     expect(within(location).getByText("Catatan rapat")).toHaveAttribute("aria-current", "page");
     await waitFor(() => expect(document.title).toBe(`Catatan rapat · ${commonStrings.appName}`));
+    // Editor isi dipasang untuk halaman yang sedang dibuka.
+    expect(screen.getByTestId("editor")).toHaveAttribute("data-page", child.id);
   });
 
   it("halaman tanpa judul ditampilkan sebagai Tanpa judul", async () => {

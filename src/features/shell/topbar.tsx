@@ -1,6 +1,7 @@
 import { PanelLeftOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { EditorStatus } from "@/features/editor/editor-status";
 import { Breadcrumbs } from "@/features/pages/breadcrumbs";
 import { useSidebarStore } from "./sidebar-store";
 import { shellStrings } from "./strings";
@@ -33,6 +34,7 @@ export function Topbar({ workspaceName }: { workspaceName: string }) {
         </Tooltip>
       ) : null}
       <Breadcrumbs workspaceName={workspaceName} />
+      <EditorStatus />
     </header>
   );
 }

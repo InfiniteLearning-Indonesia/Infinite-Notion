@@ -23,7 +23,7 @@ Setup pertama: `corepack enable pnpm`, `pnpm install`, salin `.env.example` menj
 
 ## Stack
 
-React 19, Vite, TypeScript strict, TanStack Router (file-based), TanStack Query, TanStack Virtual, Zustand, dnd-kit, Tailwind CSS v4, shadcn/ui gaya `base-nova` di atas Base UI, sonner (toast), Inter Variable, `openapi-fetch`, client Better Auth. Editor (mulai Fase 3): BlockNote + Yjs + Hocuspocus.
+React 19, Vite, TypeScript strict, TanStack Router (file-based), TanStack Query, TanStack Virtual, Zustand, dnd-kit, Tailwind CSS v4, shadcn/ui gaya `base-nova` di atas Base UI, sonner (toast), Inter Variable, `openapi-fetch`, client Better Auth. Editor: BlockNote 0.57 (`core`, `react`, `shadcn`) + Yjs + `@hocuspocus/provider` + `y-indexeddb`.
 
 ## Struktur
 
@@ -40,6 +40,10 @@ src/
                      tree, position, drop (proyeksi drag-and-drop), tree-store, page-view,
                      breadcrumbs, trash-dialog
     sidebar/         page-nav (daftar tervirtualisasi + drag-and-drop), page-row
+    editor/          session (Y.Doc + IndexedDB + Hocuspocus), page-editor (BlockNote, chunk
+                     terpisah), lazy-editor, editor-status (status simpan + avatar di topbar),
+                     presence-store, dictionary (teks editor berbahasa Indonesia), palette,
+                     constants, editor.css
     theme/           theme.ts (terang/gelap/sistem)
     home/            beranda: halaman baru dan yang terakhir diubah
   lib/api/           client.ts (client bersama), create-client.ts, errors.ts, schema.d.ts (hasil generate)
@@ -81,6 +85,19 @@ scripts/             check-brand.ts
 - **Sidebar tervirtualisasi dengan tinggi baris tetap** (`NAV_ROW_SIZE`). Drag-and-drop menghitung baris tujuan dari posisi pointer dan tinggi itu, jadi tinggi baris tidak boleh dibuat bervariasi. Aturan tempat jatuh ada di `drop.ts` (murni, punya unit test).
 - Judul di halaman memakai state sendiri supaya kursor tidak melompat, dan disimpan 400 ms setelah ketikan terakhir.
 
+## Editor dan kolaborasi
+
+- **Satu sesi per halaman** (`features/editor/session.ts`): `Y.Doc`, salinan lokal di IndexedDB (`y-indexeddb`), dan sambungan ke server collab. Dibuat saat editor dipasang dan dihancurkan saat dilepas; `PageView` di-key dengan `pageId`.
+- **Isi tampil dari salinan lokal dulu.** Editor muncul begitu salinan lokal terbaca dan ada isinya, atau server sudah mengirim isinya, atau server tidak menjawab dalam 1,5 detik (supaya tetap bisa menulis saat offline). Tidak ada spinner.
+- **Jangan pernah mengisi konten awal dari client.** Dua client yang sama-sama mengisi dokumen kosong akan menggandakan isinya saat digabung.
+- **Token collab** diambil lewat fungsi `token` pada provider, jadi setiap sambungan (ulang) memakai token baru. Jeda sambung-ulang dibatasi 5 detik.
+- **Status simpan:** sesi melaporkan status apa adanya (`offline` / `saving` / `saved`) ke `presence-store`; `EditorStatus` yang menghaluskan tampilannya supaya tidak berkedip. Atribut `data-sync-status` di DOM berisi status apa adanya dan dipakai e2e untuk menunggu "sudah tersimpan".
+- **Presence:** tiap client mengisi field awareness `profile` (id, nama, foto, warna). Avatar di topbar dan cursor di dokumen memakai warna yang sama dari `palette.ts`, ditentukan dari ID user.
+- **Chunk editor terpisah** (`lazy-editor.tsx`): BlockNote, Yjs, dan provider tidak masuk bundle awal. Loader route `/p/$pageId` memanggil `preloadEditor()`, yang dijalankan router saat link halaman di-hover. Jangan mengimpor `page-editor.tsx` atau `session.ts` secara statis dari luar folder `editor/` (impor `type` boleh).
+- **Teks editor berbahasa Indonesia** lewat `dictionary.ts`; BlockNote tidak punya locale `id`. Jika versi BlockNote dinaikkan dan kamus `en` bertambah kunci, TypeScript akan menolak sampai kunci itu diterjemahkan.
+- **Gaya editor** ada di `editor.css` (skala judul, tautan, warna seleksi, label cursor). `globals.css` wajib memuat `@source` ke `@blocknote/shadcn`, kalau tidak menu editor tampil tanpa gaya.
+- **Keluar menghapus salinan lokal** semua dokumen dari perangkat (`clearLocalDocuments`).
+
 ## Tema
 
 `features/theme/theme.ts` menyimpan pilihan sebagai string polos di localStorage `infinite-notion:theme`. Skrip kecil di `index.html` membaca kunci yang sama sebelum React dimuat supaya tidak ada kedipan tema; jika kunci atau formatnya diubah, ubah keduanya.
@@ -89,7 +106,7 @@ scripts/             check-brand.ts
 
 `pnpm e2e` menyalakan dua server sendiri di port khusus: backend mode test di 3101 (`pnpm --dir ../backend start:e2e`, di atas database test yang dikosongkan) dan Vite di 5174. Syaratnya: repo backend ada di `../backend` dan `TEST_DATABASE_URL` terisi di `../backend/.env`. Login di test memakai `loginAs()` dari `e2e/helpers.ts`, yang memanggil endpoint login khusus test di backend. E2E belum berjalan di CI.
 
-- `e2e/pages.spec.ts` berbagi satu workspace dan mengosongkan halamannya di awal tiap test (`resetPages`), jadi test di file itu berjalan bergantian. Test baru yang membuat halaman ditaruh di file itu, bukan di file yang berjalan paralel.
+- `e2e/pages.spec.ts` dan `e2e/editor.spec.ts` berbagi satu workspace dan mengosongkan halamannya di awal tiap test (`resetPages`). Test di tiap file berjalan bergantian, dan proyek `editor` menunggu proyek `halaman` selesai (lihat `playwright.config.ts`). Test baru yang membuat halaman ditaruh di salah satu dari dua file itu. Saat mengulang test (`--repeat-each`), tambahkan `--workers=1`; tanpa itu pengulangan berjalan paralel dan saling menghapus halaman.
 - **Mengukur performa harus di atas build produksi:** PowerShell `$env:E2E_PREVIEW = "1"; pnpm e2e`. Di dev server React jauh lebih lambat (sidebar 2.000 halaman: frame p95 sekitar 33 ms di dev, 16,7 ms di build produksi).
 
 ## Kontrak API
@@ -101,6 +118,9 @@ Backend mengekspor `openapi.json` (`pnpm openapi:export` di repo backend). Setel
 - **Logo masih wordmark teks.** `components/brand-logo.tsx` diganti setelah file logo ditaruh di `src/assets/brand/`.
 - **Komponen `dialog`, `alert-dialog`, dan `sonner` di `components/ui/` ditulis tangan** mengikuti gaya `base-nova`, karena CLI shadcn meminta konfirmasi interaktif untuk menimpa `button.tsx`. Jika nanti ditambahkan ulang lewat CLI, bandingkan hasilnya dulu.
 - **`TRASH_RETENTION_DAYS`** ada di `features/pages/strings.ts` dan di backend (`modules/pages/pages.ts`); ubah keduanya bersamaan.
+- **`y-prosemirror` dan `y-protocols` adalah peer dependency opsional `@blocknote/core`** yang wajib ada untuk kolaborasi. Tanpa keduanya build tetap lolos, tetapi editor gagal saat dibuka ("Could not resolve y-prosemirror").
+- **Jangan memasang paket `@blocknote/xl-*`** (GPL-3.0 atau komersial).
+- **Menulis saat offline lalu langsung menutup tab** bisa kehilangan ketikan sepersekian detik terakhir: penulisan ke IndexedDB tidak seketika.
 - **`better-auth` dikunci di versi yang sama dengan backend.** Naikkan keduanya bersamaan.
 - **Biome dikunci di 2.6.5.** Windows (Smart App Control) di mesin dev memblokir `biome.exe` rilis yang masih terlalu baru. Naikkan versi hanya setelah `pnpm exec biome --version` terbukti jalan.
 - **`api:generate` berjalan lewat `pnpm dlx` dengan TypeScript 5.9.3.** `openapi-typescript` belum mendukung TypeScript 7 yang dipakai project ini. Versi keduanya dikunci di script.

@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 
 /**
@@ -70,4 +71,20 @@ export function watchSystemTheme(): () => void {
   };
   media.addEventListener("change", onChange);
   return () => media.removeEventListener("change", onChange);
+}
+
+function subscribeToDarkClass(onChange: () => void): () => void {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  return () => observer.disconnect();
+}
+
+/**
+ * Apakah tema gelap sedang terpasang, apa pun sumbernya (pilihan user atau tema sistem).
+ * Untuk komponen pihak ketiga yang butuh tahu temanya; komponen sendiri cukup memakai token.
+ */
+export function useIsDark(): boolean {
+  return useSyncExternalStore(subscribeToDarkClass, () =>
+    document.documentElement.classList.contains("dark"),
+  );
 }
