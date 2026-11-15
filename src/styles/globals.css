@@ -152,6 +152,12 @@
   outline-color: var(--brand);
 }
 
+/* Toast (sonner) memakai transisi 400 ms; disamakan dengan batas durasi animasi aplikasi.
+   Sengaja di luar @layer supaya menang atas gaya bawaan sonner. */
+[data-sonner-toast] {
+  transition-duration: 200ms;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

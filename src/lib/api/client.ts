@@ -1,4 +1,5 @@
 import { env } from "@/lib/env";
+import { clientId } from "./client-id";
 import { createApiClient } from "./create-client";
 
 /** Client API bersama untuk seluruh aplikasi. */
@@ -15,6 +16,11 @@ export function setUnauthorizedHandler(handler: () => void): void {
 }
 
 api.use({
+  onRequest({ request }) {
+    // Server menyertakan ID ini pada event yang disiarkan (lihat client-id.ts).
+    request.headers.set("X-Client-Id", clientId);
+    return request;
+  },
   onResponse({ request, response }) {
     // 401 dari /api/me adalah cara normal mengetahui "belum masuk"; guard route yang menanganinya.
     const isSessionProbe = new URL(request.url).pathname === "/api/me";

@@ -5,7 +5,7 @@ export const shellStrings = {
   sidebarShortcut: "Ctrl+\\",
   resizeSidebar: "Ubah lebar sidebar",
   home: "Beranda",
-  pagesEmpty: "Halaman akan muncul di sini.",
+  pagesNavLabel: "Menu",
   breadcrumbLabel: "Lokasi",
   userMenu: "Menu akun",
   theme: "Tema",

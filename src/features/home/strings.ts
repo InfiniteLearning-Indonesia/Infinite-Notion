@@ -1,4 +1,5 @@
 export const homeStrings = {
   greeting: (firstName: string) => `Selamat datang, ${firstName}`,
-  body: "Halaman dan editor hadir di fase berikutnya. Untuk sekarang, kerangka aplikasinya sudah siap.",
+  body: "Buka halaman dari sidebar, atau mulai halaman baru.",
+  empty: "Belum ada halaman di workspace ini. Mulai dengan membuat yang pertama.",
 } as const;

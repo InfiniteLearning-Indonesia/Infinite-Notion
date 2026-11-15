@@ -7,6 +7,13 @@ export const E2E_API_PORT = 3101;
 export const E2E_WEB_URL = `http://localhost:${E2E_WEB_PORT}`;
 export const E2E_API_URL = `http://localhost:${E2E_API_PORT}`;
 
+// E2E_PREVIEW=1 menjalankan test di atas hasil build produksi, bukan dev server. Dipakai
+// untuk mengukur performa: build dev React jauh lebih lambat dan angkanya menyesatkan.
+const usePreview = process.env.E2E_PREVIEW === "1";
+const webCommand = usePreview
+  ? `pnpm exec vite build && pnpm exec vite preview --port ${E2E_WEB_PORT} --strictPort`
+  : `pnpm exec vite --port ${E2E_WEB_PORT} --strictPort`;
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
@@ -33,10 +40,10 @@ export default defineConfig({
       },
     },
     {
-      command: `pnpm exec vite --port ${E2E_WEB_PORT} --strictPort`,
+      command: webCommand,
       url: E2E_WEB_URL,
       reuseExistingServer: false,
-      timeout: 60_000,
+      timeout: 120_000,
       env: {
         VITE_API_URL: E2E_API_URL,
         VITE_COLLAB_URL: "ws://localhost:3102",

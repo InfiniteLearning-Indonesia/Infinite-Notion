@@ -19,14 +19,16 @@ type SidebarState = {
   toggle: () => void;
 };
 
-/** Di layar sempit sidebar menutupi konten, jadi awalnya dilipat. */
-function startsCollapsed(): boolean {
+function isNarrowScreen(): boolean {
   return (
     typeof window !== "undefined" &&
     typeof window.matchMedia === "function" &&
     window.matchMedia("(max-width: 767px)").matches
   );
 }
+
+/** Di layar sempit sidebar menutupi konten, jadi awalnya dilipat. */
+const startsCollapsed = isNarrowScreen;
 
 export const useSidebarStore = create<SidebarState>()(
   persist(
@@ -53,3 +55,8 @@ export const useSidebarStore = create<SidebarState>()(
     },
   ),
 );
+
+/** Di layar sempit sidebar menutupi konten; setelah memilih tujuan, sidebar ditutup lagi. */
+export function closeSidebarOnNarrowScreen(): void {
+  if (isNarrowScreen()) useSidebarStore.getState().setCollapsed(true);
+}

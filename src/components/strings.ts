@@ -6,4 +6,5 @@ export const commonStrings = {
   errorTitle: "Ada yang tidak beres",
   errorBody: "Halaman ini gagal dimuat. Periksa koneksimu lalu coba lagi.",
   retry: "Coba lagi",
+  close: "Tutup",
 } as const;

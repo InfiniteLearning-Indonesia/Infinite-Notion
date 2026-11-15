@@ -69,6 +69,8 @@ Spasi mengikuti grid 4px (skala Tailwind bawaan). Pakai `gap-*`, bukan margin an
 | Batas resize sidebar | 200–480px | `--sidebar-width-min`, `--sidebar-width-max` |
 | Tinggi topbar | 44px | `--topbar-height` |
 | Tinggi baris item sidebar dan menu | 28px | `--row-height` |
+| Jarak antar-baris di daftar halaman | 2px (satu slot = 30px) | `NAV_ROW_SIZE` di `features/sidebar/page-nav.tsx` |
+| Indentasi per tingkat di tree halaman | 12px | `ROW_INDENT` di `features/sidebar/page-row.tsx` |
 | Lebar maksimum konten dokumen | 712px, di tengah | `--content-max-width` |
 | Padding samping konten | 24px (`px-6`), 96px di layar lebar | |
 | Radius | `rounded-md` kontrol kecil, `rounded-lg` tombol dan input, `rounded-xl` kartu dan dialog | `--radius` |
@@ -77,6 +79,9 @@ Spasi mengikuti grid 4px (skala Tailwind bawaan). Pakai `gap-*`, bukan margin an
 - Ikon: lucide, 16px (`size-4`) di antarmuka, 14px di kontrol kecil. Ikon mengikuti warna teks di sekitarnya.
 - Pemisah memakai garis 1px `border-border` atau jarak, bukan bayangan. Bayangan hanya untuk elemen yang melayang (popover, menu, dialog).
 - Sidebar memakai `bg-sidebar`, sedikit berbeda dari latar konten.
+- Baris di daftar halaman sidebar tingginya tetap. Virtualisasi dan drag-and-drop bergantung pada itu; isi yang lebih panjang dipotong dengan `truncate`, bukan dibuat turun baris.
+- Tombol aksi baris (menu, tambah anak) baru tampil saat baris di-hover, difokus, atau menunya terbuka; di layar sentuh selalu tampil.
+- Penanda tempat jatuh saat menyeret: garis 2px `bg-brand` di antara baris, atau latar `bg-brand-soft` pada baris yang akan menjadi induk.
 
 ## 4. Motion
 

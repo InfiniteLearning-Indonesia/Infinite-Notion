@@ -2,10 +2,10 @@ import { Outlet } from "@tanstack/react-router";
 import { type CSSProperties, useEffect, useRef } from "react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Me } from "@/features/auth/me";
+import { usePageEvents } from "@/features/pages/events";
 import { cn } from "@/lib/utils";
 import { Sidebar } from "./sidebar";
 import { useSidebarStore } from "./sidebar-store";
-import { shellStrings } from "./strings";
 import { Topbar } from "./topbar";
 
 /** Ctrl+\ (atau Cmd+\ di macOS) membuka-tutup sidebar. */
@@ -28,6 +28,8 @@ export function AppShell({ me }: { me: Me }) {
   const setCollapsed = useSidebarStore((state) => state.setCollapsed);
   const shellRef = useRef<HTMLDivElement>(null);
   useSidebarShortcut();
+  // Perubahan halaman dari anggota lain masuk ke cache selama shell terpasang.
+  usePageEvents();
 
   return (
     <TooltipProvider>
@@ -50,7 +52,7 @@ export function AppShell({ me }: { me: Me }) {
         )}
 
         <div className={cn("flex min-h-dvh flex-col", !collapsed && "md:pl-(--sidebar-width)")}>
-          <Topbar workspaceName={me.workspace.name} current={shellStrings.home} />
+          <Topbar workspaceName={me.workspace.name} />
           <main className="flex-1">
             <Outlet />
           </main>

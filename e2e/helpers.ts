@@ -1,4 +1,6 @@
 import { expect, type Page } from "@playwright/test";
+import { generateNKeysBetween } from "fractional-indexing";
+import { v7 as uuidv7 } from "uuid";
 import { E2E_API_URL } from "../playwright.config";
 
 export const BRAND_RGB = "rgb(138, 61, 255)";
@@ -37,4 +39,58 @@ export async function purpleTextElements(page: Page): Promise<string[]> {
       })
       .map((el) => `${el.tagName}: ${el.textContent?.trim().slice(0, 40)}`);
   }, BRAND_RGB);
+}
+
+export type ApiPage = {
+  id: string;
+  parentId: string | null;
+  title: string;
+  position: string;
+};
+
+/** Mengosongkan semua halaman workspace lewat endpoint khusus test. */
+export async function resetPages(page: Page): Promise<void> {
+  const response = await page.request.post(`${E2E_API_URL}/api/test/pages/reset`, { data: {} });
+  expect(response.status(), "reset halaman harus berhasil").toBe(200);
+}
+
+/** Mengisi `count` halaman di akar sekaligus, berjudul "<prefix> 0001" dan seterusnya. */
+export async function seedPages(page: Page, count: number, titlePrefix: string): Promise<void> {
+  const response = await page.request.post(`${E2E_API_URL}/api/test/pages/seed`, {
+    data: { count, titlePrefix },
+  });
+  expect(response.status(), "seed halaman harus berhasil").toBe(200);
+}
+
+/** Daftar halaman aktif menurut server (bukan menurut tampilan). */
+export async function apiPages(page: Page): Promise<ApiPage[]> {
+  const response = await page.request.get(`${E2E_API_URL}/api/pages`);
+  expect(response.status()).toBe(200);
+  return ((await response.json()) as { pages: ApiPage[] }).pages;
+}
+
+/**
+ * Membuat halaman lewat API dari gambar tree berindentasi dua spasi, urut sesuai penulisan.
+ * Mengembalikan ID per judul. Butuh sesi (panggil `loginAs` dulu).
+ */
+export async function createPages(page: Page, outline: string): Promise<Record<string, string>> {
+  const lines = outline.split("\n").filter((line) => line.trim().length > 0);
+  const baseIndent = Math.min(...lines.map((line) => line.length - line.trimStart().length));
+  const positions = generateNKeysBetween(null, null, lines.length);
+  const ids: Record<string, string> = {};
+  const parents: string[] = [];
+
+  for (const [index, line] of lines.entries()) {
+    const depth = (line.length - line.trimStart().length - baseIndent) / 2;
+    const title = line.trim();
+    const id = uuidv7();
+    parents.length = depth;
+    const response = await page.request.post(`${E2E_API_URL}/api/pages`, {
+      data: { id, parentId: parents[depth - 1] ?? null, title, position: positions[index] },
+    });
+    expect(response.status(), `membuat "${title}" harus berhasil`).toBe(201);
+    ids[title] = id;
+    parents[depth] = id;
+  }
+  return ids;
 }

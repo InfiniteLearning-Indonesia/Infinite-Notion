@@ -1,16 +1,11 @@
 import { PanelLeftOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Breadcrumbs } from "@/features/pages/breadcrumbs";
 import { useSidebarStore } from "./sidebar-store";
 import { shellStrings } from "./strings";
 
-type TopbarProps = {
-  workspaceName: string;
-  /** Nama halaman yang sedang dibuka. Fase 2 mengisinya dengan jalur halaman bersarang. */
-  current: string;
-};
-
-export function Topbar({ workspaceName, current }: TopbarProps) {
+export function Topbar({ workspaceName }: { workspaceName: string }) {
   const collapsed = useSidebarStore((state) => state.collapsed);
   const setCollapsed = useSidebarStore((state) => state.setCollapsed);
 
@@ -37,17 +32,7 @@ export function Topbar({ workspaceName, current }: TopbarProps) {
           </TooltipContent>
         </Tooltip>
       ) : null}
-      <nav aria-label={shellStrings.breadcrumbLabel} className="min-w-0">
-        <ol className="flex items-center gap-1.5 text-sm">
-          <li className="truncate text-muted-foreground">{workspaceName}</li>
-          <li aria-hidden="true" className="text-muted-foreground">
-            /
-          </li>
-          <li aria-current="page" className="truncate font-medium">
-            {current}
-          </li>
-        </ol>
-      </nav>
+      <Breadcrumbs workspaceName={workspaceName} />
     </header>
   );
 }

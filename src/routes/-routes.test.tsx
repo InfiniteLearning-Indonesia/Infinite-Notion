@@ -1,12 +1,15 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NotFound } from "@/components/not-found";
 import { RouteError } from "@/components/route-error";
 import { commonStrings } from "@/components/strings";
 import type { Me } from "@/features/auth/me";
 import { authStrings } from "@/features/auth/strings";
+import { pageStrings } from "@/features/pages/strings";
+import { makePage } from "@/features/pages/testing";
+import type { Page } from "@/features/pages/types";
 import { shellStrings } from "@/features/shell/strings";
 import { routeTree } from "@/routeTree.gen";
 
@@ -45,15 +48,25 @@ const alya: Me = {
   role: "owner",
 };
 
-function sessionIs(me: Me | null) {
-  fetchMock.mockImplementation(async () =>
-    me
-      ? Response.json(me)
-      : Response.json(
-          { error: { code: "UNAUTHENTICATED", message: "Kamu belum masuk", details: {} } },
-          { status: 401 },
-        ),
-  );
+/** Tiruan server: sesi sesuai `me`, dan daftar halaman berisi `pages`. */
+function sessionIs(me: Me | null, pages: Page[] = []) {
+  fetchMock.mockImplementation(async (request) => {
+    if (!me) {
+      return Response.json(
+        { error: { code: "UNAUTHENTICATED", message: "Kamu belum masuk", details: {} } },
+        { status: 401 },
+      );
+    }
+    const path = new URL(request.url).pathname;
+    if (path === "/api/me") return Response.json(me);
+    if (path === "/api/pages") return Response.json({ pages });
+    if (path === "/api/favorites") return Response.json({ favorites: [] });
+    if (path === "/api/trash") return Response.json({ pages: [] });
+    return Response.json(
+      { error: { code: "NOT_FOUND", message: "x", details: {} } },
+      { status: 404 },
+    );
+  });
 }
 
 function renderAt(path: string) {
@@ -151,6 +164,64 @@ describe("app shell", () => {
     await waitFor(() => expect(sidebar).toHaveAttribute("inert"));
     fireEvent.keyDown(window, { key: "\\", ctrlKey: true });
     await waitFor(() => expect(sidebar).not.toHaveAttribute("inert"));
+  });
+});
+
+describe("halaman", () => {
+  const parent = makePage("019a0000-0000-7000-8000-00000000000a", { title: "Proyek" });
+  const child = makePage("019a0000-0000-7000-8000-00000000000b", {
+    title: "Catatan rapat",
+    parentId: parent.id,
+  });
+
+  it("menampilkan judul yang bisa diedit dan jalur induknya di topbar", async () => {
+    sessionIs(alya, [parent, child]);
+    renderAt(`/p/${child.id}`);
+
+    expect(await screen.findByRole("textbox", { name: pageStrings.titleLabel })).toHaveValue(
+      "Catatan rapat",
+    );
+    const location = screen.getByRole("navigation", { name: shellStrings.breadcrumbLabel });
+    expect(location).toHaveTextContent("Infinite Learning");
+    expect(within(location).getByRole("link", { name: "Proyek" })).toHaveAttribute(
+      "href",
+      `/p/${parent.id}`,
+    );
+    expect(within(location).getByText("Catatan rapat")).toHaveAttribute("aria-current", "page");
+    await waitFor(() => expect(document.title).toBe(`Catatan rapat · ${commonStrings.appName}`));
+  });
+
+  it("halaman tanpa judul ditampilkan sebagai Tanpa judul", async () => {
+    const untitled = makePage("019a0000-0000-7000-8000-00000000000c", { title: "" });
+    sessionIs(alya, [untitled]);
+    renderAt(`/p/${untitled.id}`);
+
+    const title = await screen.findByRole("textbox", { name: pageStrings.titleLabel });
+    expect(title).toHaveValue("");
+    expect(title).toHaveAttribute("placeholder", pageStrings.untitled);
+    const location = screen.getByRole("navigation", { name: shellStrings.breadcrumbLabel });
+    expect(location).toHaveTextContent(pageStrings.untitled);
+  });
+
+  it("alamat halaman yang tidak ada menampilkan pesan, masih di dalam app shell", async () => {
+    sessionIs(alya, [parent]);
+    renderAt("/p/019a0000-0000-7000-8000-0000000000ff");
+
+    expect(await screen.findByRole("heading", { name: pageStrings.missingTitle })).toBeVisible();
+    expect(screen.getByRole("complementary", { name: shellStrings.sidebarLabel })).toBeVisible();
+    expect(screen.getByRole("link", { name: pageStrings.backToHome })).toHaveAttribute("href", "/");
+  });
+
+  it("beranda menampilkan halaman yang terakhir diubah dan tombol halaman baru", async () => {
+    sessionIs(alya, [parent, child]);
+    renderAt("/");
+
+    const recent = await screen.findByRole("region", { name: pageStrings.recentPages });
+    expect(within(recent).getByRole("link", { name: "Proyek" })).toHaveAttribute(
+      "href",
+      `/p/${parent.id}`,
+    );
+    expect(screen.getByRole("button", { name: pageStrings.newPage })).toBeEnabled();
   });
 });
 
