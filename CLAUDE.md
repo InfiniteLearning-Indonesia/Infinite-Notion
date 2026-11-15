@@ -14,16 +14,16 @@ Sebelum membuat atau mengubah UI, baca skill `infinite-notion-design` (`.claude/
 | `pnpm format` | Format dan perbaiki otomatis dengan Biome |
 | `pnpm typecheck` | `tsc --noEmit` |
 | `pnpm test` | Unit test (Vitest + Testing Library) |
-| `pnpm e2e` | Test end-to-end (Playwright, menyalakan dev server sendiri) |
+| `pnpm e2e` | Test end-to-end (Playwright) dengan backend sungguhan |
 | `pnpm api:generate` | Generate `src/lib/api/schema.d.ts` dari `../backend/openapi.json` |
 
-Pekerjaan dianggap selesai jika `lint`, `typecheck`, dan `test` lolos.
+Pekerjaan dianggap selesai jika `lint`, `typecheck`, dan `test` lolos. Untuk perubahan alur (login, navigasi, shell), jalankan juga `pnpm e2e`.
 
 Setup pertama: `corepack enable pnpm`, `pnpm install`, salin `.env.example` menjadi `.env`. Untuk e2e: `pnpm exec playwright install chromium`.
 
 ## Stack
 
-React 19, Vite, TypeScript strict, TanStack Router (file-based), TanStack Query, Zustand, Tailwind CSS v4, shadcn/ui gaya `base-nova` di atas Base UI, Inter Variable, `openapi-fetch`. Editor (mulai Fase 3): BlockNote + Yjs + Hocuspocus.
+React 19, Vite, TypeScript strict, TanStack Router (file-based), TanStack Query, Zustand, Tailwind CSS v4, shadcn/ui gaya `base-nova` di atas Base UI, Inter Variable, `openapi-fetch`, client Better Auth. Editor (mulai Fase 3): BlockNote + Yjs + Hocuspocus.
 
 ## Struktur
 
@@ -32,10 +32,15 @@ src/
   routes/            route file-based; `_app` = layout halaman yang butuh login
   routeTree.gen.ts   hasil generate plugin router; di-commit, jangan diedit
   components/ui/     komponen shadcn
-  components/        komponen bersama lintas fitur
-  features/<fitur>/  komponen, hook, dan strings.ts milik satu fitur
-  lib/api/           client.ts (client bersama), create-client.ts, schema.d.ts (hasil generate)
+  components/        komponen bersama lintas fitur (brand-logo, not-found, route-error)
+  features/
+    auth/            me.ts (sesi), auth-client.ts (login/logout), login-page, redirect
+    shell/           app-shell, sidebar, topbar, user-menu, resize-handle, sidebar-store
+    theme/           theme.ts (terang/gelap/sistem)
+    home/            beranda sementara
+  lib/api/           client.ts (client bersama), create-client.ts, errors.ts, schema.d.ts (hasil generate)
   lib/               env.ts, query.ts, utils.ts
+  assets/brand/      tempat file logo Infinite Learning
   styles/globals.css token warna, font, utilitas brand
   test/setup.ts      setup Vitest
 e2e/                 test Playwright
@@ -53,12 +58,30 @@ scripts/             check-brand.ts
 - File test di dalam `src/routes/` harus berawalan `-` (contoh `-routes.test.tsx`) supaya tidak dianggap route.
 - Semua panggilan API lewat `api` dari `@/lib/api/client`; cookie sesi ikut terkirim karena `credentials: "include"`.
 
+## Auth dan sesi
+
+- Satu sumber kebenaran sesi: query `["me"]` (`features/auth/me.ts`), isinya user, workspace, dan role, atau `null` jika belum masuk.
+- Guard ada di `routes/_app.tsx` (`beforeLoad`): tanpa sesi dialihkan ke `/login`, dengan `?redirect=` jika tujuannya bukan beranda. Komponen di bawah `_app` mengambil `me` dari `Route.useRouteContext()`.
+- Login: `signInWithGoogle(redirectPath)` memindahkan browser ke Google, lalu kembali ke `redirectPath`. Kegagalan kembali ke `/login?error=<kode>`; kodenya diterjemahkan di `features/auth/strings.ts`.
+- Tujuan setelah login selalu disaring `safeRedirectPath`, supaya `?redirect=` tidak bisa mengirim user ke situs lain.
+- Respons 401 di tengah pemakaian ditangani sekali di `main.tsx` (`setUnauthorizedHandler`): sesi dilupakan dan user dibawa ke `/login`.
+
+## Tema
+
+`features/theme/theme.ts` menyimpan pilihan sebagai string polos di localStorage `infinite-notion:theme`. Skrip kecil di `index.html` membaca kunci yang sama sebelum React dimuat supaya tidak ada kedipan tema; jika kunci atau formatnya diubah, ubah keduanya.
+
+## Test end-to-end
+
+`pnpm e2e` menyalakan dua server sendiri di port khusus: backend mode test di 3101 (`pnpm --dir ../backend start:e2e`, di atas database test yang dikosongkan) dan Vite di 5174. Syaratnya: repo backend ada di `../backend` dan `TEST_DATABASE_URL` terisi di `../backend/.env`. Login di test memakai `loginAs()` dari `e2e/helpers.ts`, yang memanggil endpoint login khusus test di backend. E2E belum berjalan di CI.
+
 ## Kontrak API
 
 Backend mengekspor `openapi.json` (`pnpm openapi:export` di repo backend). Setelah kontrak berubah, jalankan `pnpm api:generate` di sini dan commit `schema.d.ts`. File itu di-commit supaya build Vercel tidak bergantung pada backend.
 
 ## Hal yang perlu diketahui
 
+- **Logo masih wordmark teks.** `components/brand-logo.tsx` diganti setelah file logo ditaruh di `src/assets/brand/`.
+- **`better-auth` dikunci di versi yang sama dengan backend.** Naikkan keduanya bersamaan.
 - **Biome dikunci di 2.6.5.** Windows (Smart App Control) di mesin dev memblokir `biome.exe` rilis yang masih terlalu baru. Naikkan versi hanya setelah `pnpm exec biome --version` terbukti jalan.
 - **`api:generate` berjalan lewat `pnpm dlx` dengan TypeScript 5.9.3.** `openapi-typescript` belum mendukung TypeScript 7 yang dipakai project ini. Versi keduanya dikunci di script.
 - **Akhir baris selalu LF** (`.gitattributes`), termasuk di Windows.
