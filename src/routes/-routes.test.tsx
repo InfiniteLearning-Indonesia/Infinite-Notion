@@ -1,12 +1,60 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NotFound } from "@/components/not-found";
+import { RouteError } from "@/components/route-error";
 import { commonStrings } from "@/components/strings";
+import type { Me } from "@/features/auth/me";
 import { authStrings } from "@/features/auth/strings";
-import { homeStrings } from "@/features/home/strings";
+import { shellStrings } from "@/features/shell/strings";
 import { routeTree } from "@/routeTree.gen";
+
+// API diganti client yang memanggil fetch tiruan; tidak ada jaringan dan tidak butuh env.
+const { fetchMock, signInWithGoogle } = vi.hoisted(() => ({
+  fetchMock: vi.fn<(request: Request) => Promise<Response>>(),
+  signInWithGoogle: vi.fn<(redirectPath: string) => Promise<void>>(),
+}));
+
+vi.mock("@/lib/api/client", async () => {
+  const { createApiClient } = await import("@/lib/api/create-client");
+  return {
+    api: createApiClient("http://api.test", ((request: Request) =>
+      fetchMock(request)) as typeof fetch),
+    setUnauthorizedHandler: vi.fn(),
+  };
+});
+
+vi.mock("@/features/auth/auth-client", () => ({
+  signInWithGoogle,
+  signOut: vi.fn(async () => {}),
+}));
+
+const alya: Me = {
+  user: {
+    id: "019a0000-0000-7000-8000-000000000001",
+    name: "Alya Putri",
+    email: "alya@contoh.id",
+    image: null,
+  },
+  workspace: {
+    id: "019a0000-0000-7000-8000-0000000000aa",
+    name: "Infinite Learning",
+    slug: "infinite-learning",
+  },
+  role: "owner",
+};
+
+function sessionIs(me: Me | null) {
+  fetchMock.mockImplementation(async () =>
+    me
+      ? Response.json(me)
+      : Response.json(
+          { error: { code: "UNAUTHENTICATED", message: "Kamu belum masuk", details: {} } },
+          { status: 401 },
+        ),
+  );
+}
 
 function renderAt(path: string) {
   const queryClient = new QueryClient();
@@ -15,33 +63,140 @@ function renderAt(path: string) {
     context: { queryClient },
     history: createMemoryHistory({ initialEntries: [path] }),
     defaultNotFoundComponent: NotFound,
+    defaultErrorComponent: RouteError,
   });
   render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+  return router;
 }
 
-describe("route", () => {
-  it("/ menampilkan halaman beranda sementara", async () => {
-    renderAt("/");
-    expect(await screen.findByRole("heading", { name: homeStrings.title })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: homeStrings.goToLogin })).toHaveAttribute(
-      "href",
-      "/login",
-    );
-  });
+beforeEach(() => {
+  fetchMock.mockReset();
+  signInWithGoogle.mockReset();
+  signInWithGoogle.mockResolvedValue(undefined);
+  window.localStorage.clear();
+});
 
-  it("/login menampilkan halaman masuk dengan tombol Google yang belum aktif", async () => {
-    renderAt("/login");
+describe("guard sesi", () => {
+  it("belum masuk: / dialihkan ke halaman masuk", async () => {
+    sessionIs(null);
+    const router = renderAt("/");
     expect(
       await screen.findByRole("heading", { name: authStrings.loginTitle }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: authStrings.loginWithGoogle })).toBeDisabled();
+    expect(router.state.location.pathname).toBe("/login");
+    // Beranda adalah tujuan bawaan, jadi tidak ditulis sebagai ?redirect.
+    expect(router.state.location.search).toEqual({});
   });
 
-  it("alamat tak dikenal menampilkan halaman tidak ditemukan", async () => {
+  it("sudah masuk: /login dialihkan ke beranda", async () => {
+    sessionIs(alya);
+    const router = renderAt("/login");
+    expect(await screen.findByRole("heading", { name: "Selamat datang, Alya" })).toBeVisible();
+    expect(router.state.location.pathname).toBe("/");
+  });
+
+  it("server bermasalah: menampilkan halaman error dengan tombol coba lagi", async () => {
+    fetchMock.mockImplementation(async () =>
+      Response.json(
+        { error: { code: "INTERNAL_ERROR", message: "x", details: {} } },
+        { status: 500 },
+      ),
+    );
+    renderAt("/");
+    expect(await screen.findByRole("heading", { name: commonStrings.errorTitle })).toBeVisible();
+    expect(screen.getByRole("button", { name: commonStrings.retry })).toBeEnabled();
+  });
+});
+
+describe("app shell", () => {
+  it("menampilkan sidebar, lokasi, dan nama user", async () => {
+    sessionIs(alya);
+    renderAt("/");
+    expect(await screen.findByRole("heading", { name: "Selamat datang, Alya" })).toBeVisible();
+
+    const sidebar = screen.getByRole("complementary", { name: shellStrings.sidebarLabel });
+    expect(sidebar).toHaveTextContent(commonStrings.appName);
+    expect(screen.getByRole("link", { name: shellStrings.home })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("button", { name: shellStrings.userMenu })).toHaveTextContent(
+      "Alya Putri",
+    );
+
+    const location = screen.getByRole("navigation", { name: shellStrings.breadcrumbLabel });
+    expect(location).toHaveTextContent("Infinite Learning");
+    expect(location).toHaveTextContent(shellStrings.home);
+  });
+
+  it("sidebar bisa ditutup dan dibuka lagi; saat tertutup isinya tidak bisa difokus", async () => {
+    sessionIs(alya);
+    renderAt("/");
+    const sidebar = await screen.findByRole("complementary", { name: shellStrings.sidebarLabel });
+    expect(sidebar).not.toHaveAttribute("inert");
+
+    fireEvent.click(screen.getByRole("button", { name: shellStrings.collapseSidebar }));
+    await waitFor(() => expect(sidebar).toHaveAttribute("inert"));
+
+    fireEvent.click(screen.getByRole("button", { name: shellStrings.expandSidebar }));
+    await waitFor(() => expect(sidebar).not.toHaveAttribute("inert"));
+  });
+
+  it("Ctrl+\\ membuka-tutup sidebar", async () => {
+    sessionIs(alya);
+    renderAt("/");
+    const sidebar = await screen.findByRole("complementary", { name: shellStrings.sidebarLabel });
+    fireEvent.keyDown(window, { key: "\\", ctrlKey: true });
+    await waitFor(() => expect(sidebar).toHaveAttribute("inert"));
+    fireEvent.keyDown(window, { key: "\\", ctrlKey: true });
+    await waitFor(() => expect(sidebar).not.toHaveAttribute("inert"));
+  });
+});
+
+describe("halaman masuk", () => {
+  it("tombol Google memulai login dengan tujuan beranda", async () => {
+    sessionIs(null);
+    renderAt("/login");
+    fireEvent.click(await screen.findByRole("button", { name: authStrings.loginWithGoogle }));
+    await waitFor(() => expect(signInWithGoogle).toHaveBeenCalledWith("/"));
+  });
+
+  it("meneruskan ?redirect yang aman sebagai tujuan setelah login", async () => {
+    sessionIs(null);
+    renderAt("/login?redirect=%2Fp%2Fabc");
+    fireEvent.click(await screen.findByRole("button", { name: authStrings.loginWithGoogle }));
+    await waitFor(() => expect(signInWithGoogle).toHaveBeenCalledWith("/p/abc"));
+  });
+
+  it("mengabaikan ?redirect ke situs lain", async () => {
+    sessionIs(null);
+    renderAt("/login?redirect=%2F%2Fsitus-jahat.example");
+    fireEvent.click(await screen.findByRole("button", { name: authStrings.loginWithGoogle }));
+    await waitFor(() => expect(signInWithGoogle).toHaveBeenCalledWith("/"));
+  });
+
+  it("menampilkan pesan saat akun ditolak gerbang domain", async () => {
+    sessionIs(null);
+    renderAt("/login?error=email_not_allowed");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      authStrings.errors.email_not_allowed,
+    );
+  });
+
+  it("menampilkan pesan saat server tidak terjangkau ketika tombol ditekan", async () => {
+    sessionIs(null);
+    signInWithGoogle.mockRejectedValue(new Error("Failed to fetch"));
+    renderAt("/login");
+    fireEvent.click(await screen.findByRole("button", { name: authStrings.loginWithGoogle }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(authStrings.errors.unreachable);
+    expect(screen.getByRole("button", { name: authStrings.loginWithGoogle })).toBeEnabled();
+  });
+});
+
+describe("alamat tak dikenal", () => {
+  it("menampilkan halaman tidak ditemukan", async () => {
+    sessionIs(null);
     renderAt("/alamat-yang-tidak-ada");
     expect(
       await screen.findByRole("heading", { name: commonStrings.notFoundTitle }),

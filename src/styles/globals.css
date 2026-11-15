@@ -56,6 +56,9 @@
 }
 
 :root {
+  /* Kontrol bawaan browser (scrollbar, input) mengikuti tema. */
+  color-scheme: light;
+
   /* Brand Infinite Learning: hitam, putih, dan ungu sebagai aksen. */
   --brand: #8a3dff;
   --brand-soft: color-mix(in oklab, var(--brand) 14%, transparent);
@@ -98,6 +101,8 @@
 }
 
 .dark {
+  color-scheme: dark;
+
   --brand-soft: color-mix(in oklab, var(--brand) 22%, transparent);
 
   --background: oklch(0.145 0 0);

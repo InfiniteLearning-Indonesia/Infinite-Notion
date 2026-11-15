@@ -5,6 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
     <title>Infinite Notion</title>
+    <!--
+      Memasang tema sebelum halaman digambar supaya tidak ada kedipan terang → gelap.
+      Kunci dan nilainya harus sama dengan src/features/theme/theme.ts.
+    -->
+    <script>
+      (() => {
+        try {
+          const theme = localStorage.getItem("infinite-notion:theme");
+          const dark =
+            theme === "dark" ||
+            (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+          if (dark) document.documentElement.classList.add("dark");
+        } catch {
+          // localStorage tidak tersedia: biarkan tema terang.
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

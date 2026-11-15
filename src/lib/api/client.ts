@@ -3,3 +3,22 @@ import { createApiClient } from "./create-client";
 
 /** Client API bersama untuk seluruh aplikasi. */
 export const api = createApiClient(env.apiUrl);
+
+let unauthorizedHandler: (() => void) | undefined;
+
+/**
+ * Mendaftarkan apa yang terjadi saat API menjawab 401 di tengah pemakaian
+ * (sesi kedaluwarsa atau logout dari tab lain). Dipasang sekali oleh main.tsx.
+ */
+export function setUnauthorizedHandler(handler: () => void): void {
+  unauthorizedHandler = handler;
+}
+
+api.use({
+  onResponse({ request, response }) {
+    // 401 dari /api/me adalah cara normal mengetahui "belum masuk"; guard route yang menanganinya.
+    const isSessionProbe = new URL(request.url).pathname === "/api/me";
+    if (response.status === 401 && !isSessionProbe) unauthorizedHandler?.();
+    return undefined;
+  },
+});
