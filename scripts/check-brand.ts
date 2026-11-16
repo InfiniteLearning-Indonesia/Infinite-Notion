@@ -1,5 +1,5 @@
 // Penjaga aturan brand: ungu (#8a3dff / --brand) tidak boleh menjadi warna teks.
-// Dijalankan oleh `pnpm lint`. Node 24 menjalankan file .ts ini langsung.
+// Dijalankan oleh `bun run lint`. Node 24 menjalankan file .ts ini langsung.
 import { globSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";

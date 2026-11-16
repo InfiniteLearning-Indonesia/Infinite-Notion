@@ -4,7 +4,7 @@
   "private": true,
   "description": "Frontend Infinite Notion",
   "type": "module",
-  "packageManager": "pnpm@12.18.0",
+  "packageManager": "bun@1.4.2",
   "engines": {
     "node": ">=24"
   },
@@ -18,7 +18,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
-    "api:generate": "pnpm --package=openapi-typescript@7.13.0 --package=typescript@5.9.3 dlx openapi-typescript ../backend/openapi.json -o src/lib/api/schema.d.ts"
+    "api:generate": "bunx openapi-typescript@7.13.0 ../backend/openapi.json -o src/lib/api/schema.d.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

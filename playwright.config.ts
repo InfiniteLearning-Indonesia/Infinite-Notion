@@ -13,8 +13,8 @@ export const E2E_COLLAB_URL = `ws://localhost:${E2E_COLLAB_PORT}`;
 // untuk mengukur performa: build dev React jauh lebih lambat dan angkanya menyesatkan.
 const usePreview = process.env.E2E_PREVIEW === "1";
 const webCommand = usePreview
-  ? `pnpm exec vite build && pnpm exec vite preview --port ${E2E_WEB_PORT} --strictPort`
-  : `pnpm exec vite --port ${E2E_WEB_PORT} --strictPort`;
+  ? `bun run build && bun run preview --port ${E2E_WEB_PORT} --strictPort`
+  : `bun run dev --port ${E2E_WEB_PORT} --strictPort`;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -48,7 +48,8 @@ export default defineConfig({
       // Backend sungguhan (API dan collab) dalam NODE_ENV=test di atas database test yang
       // dikosongkan.
       // Butuh repo backend di ../backend dan TEST_DATABASE_URL di ../backend/.env.
-      command: "pnpm --dir ../backend start:e2e",
+      command: "bun run start:e2e",
+      cwd: "../backend",
       url: `${E2E_API_URL}/health`,
       reuseExistingServer: false,
       timeout: 60_000,

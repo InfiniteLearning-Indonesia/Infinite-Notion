@@ -7,7 +7,7 @@ export default mergeConfig(
     test: {
       environment: "jsdom",
       setupFiles: ["./src/test/setup.ts"],
-      // Test e2e (Playwright) ada di e2e/ dan dijalankan dengan `pnpm e2e`.
+      // Test e2e (Playwright) ada di e2e/ dan dijalankan dengan `bun run e2e`.
       include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts"],
       css: false,
     },

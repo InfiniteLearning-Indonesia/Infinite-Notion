@@ -8,18 +8,20 @@ Sebelum membuat atau mengubah UI, baca skill `infinite-notion-design` (`.claude/
 
 | Perintah | Fungsi |
 |---|---|
-| `pnpm dev` | Dev server di http://localhost:5173 |
-| `pnpm build` | Build produksi ke `dist/` |
-| `pnpm lint` | Biome + penjaga aturan brand (`scripts/check-brand.ts`) |
-| `pnpm format` | Format dan perbaiki otomatis dengan Biome |
-| `pnpm typecheck` | `tsc --noEmit` |
-| `pnpm test` | Unit test (Vitest + Testing Library) |
-| `pnpm e2e` | Test end-to-end (Playwright) dengan backend sungguhan |
-| `pnpm api:generate` | Generate `src/lib/api/schema.d.ts` dari `../backend/openapi.json` |
+| `bun run dev` | Dev server di http://localhost:5173 |
+| `bun run build` | Build produksi ke `dist/` |
+| `bun run lint` | Biome + penjaga aturan brand (`scripts/check-brand.ts`) |
+| `bun run format` | Format dan perbaiki otomatis dengan Biome |
+| `bun run typecheck` | `tsc --noEmit` |
+| `bun run test` | Unit test (Vitest + Testing Library) |
+| `bun run e2e` | Test end-to-end (Playwright) dengan backend sungguhan |
+| `bun run api:generate` | Generate `src/lib/api/schema.d.ts` dari `../backend/openapi.json` |
 
-Pekerjaan dianggap selesai jika `lint`, `typecheck`, dan `test` lolos. Untuk perubahan alur (login, navigasi, shell), jalankan juga `pnpm e2e`.
+Pekerjaan dianggap selesai jika `lint`, `typecheck`, dan `test` lolos. Untuk perubahan alur (login, navigasi, shell), jalankan juga `bun run e2e`.
 
-Setup pertama: `corepack enable pnpm`, `pnpm install`, salin `.env.example` menjadi `.env`. Untuk e2e: `pnpm exec playwright install chromium`.
+**Bun hanya memasang paket dan menjalankan script; Vite, test, dan build tetap berjalan di Node.js.** Selalu tulis `bun run <script>`: `bun test` dan `bun build` adalah perintah bawaan Bun (test runner dan bundler miliknya), bukan script project ini. Jangan memakai `--bun`.
+
+Setup pertama: pasang Node.js 24 dan Bun (versi di `packageManager` pada `package.json`), `bun install`, salin `.env.example` menjadi `.env`. Untuk e2e: `bunx playwright install chromium`.
 
 ## Stack
 
@@ -59,7 +61,7 @@ scripts/             check-brand.ts
 
 - File `kebab-case`, komponen React `PascalCase`, impor memakai alias `@/`.
 - Teks antarmuka berbahasa Indonesia dan dikumpulkan di `strings.ts` per fitur, tidak ditulis langsung di JSX.
-- Ungu brand (`#8a3dff`) hanya aksen dan tidak pernah jadi warna teks. `pnpm lint` menolaknya.
+- Ungu brand (`#8a3dff`) hanya aksen dan tidak pernah jadi warna teks. `bun run lint` menolaknya.
 - Server state lewat TanStack Query, state antarmuka lewat Zustand. Aksi metadata dibuat optimistic dengan rollback.
 - ID halaman dan file dibuat di client (UUID v7) supaya pembuatan bisa optimistic.
 - Tidak ada URL yang di-hardcode; pakai `env` dari `@/lib/env`.
@@ -104,14 +106,14 @@ scripts/             check-brand.ts
 
 ## Test end-to-end
 
-`pnpm e2e` menyalakan dua server sendiri di port khusus: backend mode test di 3101 (`pnpm --dir ../backend start:e2e`, di atas database test yang dikosongkan) dan Vite di 5174. Syaratnya: repo backend ada di `../backend` dan `TEST_DATABASE_URL` terisi di `../backend/.env`. Login di test memakai `loginAs()` dari `e2e/helpers.ts`, yang memanggil endpoint login khusus test di backend. E2E belum berjalan di CI.
+`bun run e2e` menyalakan dua server sendiri di port khusus: backend mode test di 3101 (`bun run start:e2e` di `../backend`, di atas database test yang dikosongkan) dan Vite di 5174. Syaratnya: repo backend ada di `../backend` dan `TEST_DATABASE_URL` terisi di `../backend/.env`. Login di test memakai `loginAs()` dari `e2e/helpers.ts`, yang memanggil endpoint login khusus test di backend. E2E belum berjalan di CI.
 
 - `e2e/pages.spec.ts` dan `e2e/editor.spec.ts` berbagi satu workspace dan mengosongkan halamannya di awal tiap test (`resetPages`). Test di tiap file berjalan bergantian, dan proyek `editor` menunggu proyek `halaman` selesai (lihat `playwright.config.ts`). Test baru yang membuat halaman ditaruh di salah satu dari dua file itu. Saat mengulang test (`--repeat-each`), tambahkan `--workers=1`; tanpa itu pengulangan berjalan paralel dan saling menghapus halaman.
-- **Mengukur performa harus di atas build produksi:** PowerShell `$env:E2E_PREVIEW = "1"; pnpm e2e`. Di dev server React jauh lebih lambat (sidebar 2.000 halaman: frame p95 sekitar 33 ms di dev, 16,7 ms di build produksi).
+- **Mengukur performa harus di atas build produksi:** PowerShell `$env:E2E_PREVIEW = "1"; bun run e2e`. Di dev server React jauh lebih lambat (sidebar 2.000 halaman: frame p95 sekitar 33 ms di dev, 16,7 ms di build produksi).
 
 ## Kontrak API
 
-Backend mengekspor `openapi.json` (`pnpm openapi:export` di repo backend). Setelah kontrak berubah, jalankan `pnpm api:generate` di sini dan commit `schema.d.ts`. File itu di-commit supaya build Vercel tidak bergantung pada backend.
+Backend mengekspor `openapi.json` (`bun run openapi:export` di repo backend). Setelah kontrak berubah, jalankan `bun run api:generate` di sini dan commit `schema.d.ts`. File itu di-commit supaya build Vercel tidak bergantung pada backend.
 
 ## Hal yang perlu diketahui
 
@@ -122,7 +124,9 @@ Backend mengekspor `openapi.json` (`pnpm openapi:export` di repo backend). Setel
 - **Jangan memasang paket `@blocknote/xl-*`** (GPL-3.0 atau komersial).
 - **Menulis saat offline lalu langsung menutup tab** bisa kehilangan ketikan sepersekian detik terakhir: penulisan ke IndexedDB tidak seketika.
 - **`better-auth` dikunci di versi yang sama dengan backend.** Naikkan keduanya bersamaan.
-- **Biome dikunci di 2.6.5.** Windows (Smart App Control) di mesin dev memblokir `biome.exe` rilis yang masih terlalu baru. Naikkan versi hanya setelah `pnpm exec biome --version` terbukti jalan.
-- **`api:generate` berjalan lewat `pnpm dlx` dengan TypeScript 5.9.3.** `openapi-typescript` belum mendukung TypeScript 7 yang dipakai project ini. Versi keduanya dikunci di script.
+- **Biome dikunci di 2.6.5.** Windows (Smart App Control) di mesin dev memblokir `biome.exe` rilis yang masih terlalu baru. Naikkan versi hanya setelah `bunx biome --version` terbukti jalan.
+- **`api:generate` berjalan lewat `bunx openapi-typescript@7.13.0`, di luar dependency project.** `openapi-typescript` belum mendukung TypeScript 7 yang dipakai project ini; lewat `bunx` ia memakai TypeScript 5 miliknya sendiri. Versi `openapi-typescript` dikunci di script; versi TypeScript 5-nya tidak (bunx hanya menerima satu paket).
+- **`node_modules` memakai tata letak terisolasi** (`linker = "isolated"` di `bunfig.toml`), seperti pnpm. Jangan diganti ke `hoisted`: `lib0` 0.2.x akan tersalin ke enam paket Yjs dan masuk bundle editor berkali-kali. Di Windows tata letak ini membuat path yang panjang (terpanjang sekitar 232 dari batas 260 karakter di lokasi sekarang); jika folder project dipindah ke path yang lebih panjang, `bun install` bisa gagal dengan `ENAMETOOLONG`.
+- **Setelah `bun install` yang mengubah dependency, dev server yang sedang jalan harus di-restart.** Vite yang sudah jalan tetap menyajikan hasil optimasi dependency yang lama.
 - **Akhir baris selalu LF** (`.gitattributes`), termasuk di Windows.
 - Commit kecil dengan Conventional Commits. Jangan commit `.env`.

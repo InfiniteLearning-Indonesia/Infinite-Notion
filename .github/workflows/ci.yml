@@ -19,22 +19,24 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v6
+      # Bun hanya memasang paket dan menjalankan script; build dan test tetap berjalan di
+      # Node. Versi Bun dibaca dari `packageManager` di package.json.
+      - uses: oven-sh/setup-bun@v2
 
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: pnpm
 
-      - run: pnpm install --frozen-lockfile
+      - run: bun install --frozen-lockfile
 
-      - run: pnpm lint
+      - run: bun run lint
 
-      - run: pnpm typecheck
+      - run: bun run typecheck
 
-      - run: pnpm test
+      # `bun run test`, bukan `bun test`: yang kedua menjalankan test runner milik Bun.
+      - run: bun run test
 
-      - run: pnpm build
+      - run: bun run build
         env:
           VITE_API_URL: http://localhost:3001
           VITE_COLLAB_URL: ws://localhost:3002

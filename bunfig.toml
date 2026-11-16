@@ -1,0 +1,5 @@
+# Tata letak node_modules terisolasi (seperti pnpm): setiap paket hanya melihat dependency
+# yang ia nyatakan sendiri, dan tiap versi paket terpasang satu kali. Dengan tata letak
+# "hoisted", lib0 0.2.x tersalin ke enam paket Yjs dan ikut ter-bundle berkali-kali.
+[install]
+linker = "isolated"

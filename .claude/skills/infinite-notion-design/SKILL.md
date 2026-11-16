@@ -35,7 +35,7 @@ Brand Infinite Learning: **hitam, putih, dan ungu `#8a3dff` sebagai aksen.**
 4. Link memakai warna teks biasa dengan garis bawah: `underline underline-offset-4`. Di dalam editor, gaya link bawaan BlockNote (biru browser) harus ditimpa dengan aturan yang sama.
 5. Ungu adalah aksen: dalam satu layar, luas area ungu harus kecil. Jangan membuat tombol utama, header, atau latar besar berwarna ungu.
 
-Aturan nomor 1 dijaga otomatis: `--brand` tidak didaftarkan sebagai `--color-*` di `@theme`, dan `pnpm lint` menjalankan `scripts/check-brand.ts` yang menolak `text-brand`, `text-[#8a3dff]`, `text-[var(--brand)]`, serta `color: var(--brand)`. Jangan mengakali pemeriksaan itu.
+Aturan nomor 1 dijaga otomatis: `--brand` tidak didaftarkan sebagai `--color-*` di `@theme`, dan `bun run lint` menjalankan `scripts/check-brand.ts` yang menolak `text-brand`, `text-[#8a3dff]`, `text-[var(--brand)]`, serta `color: var(--brand)`. Jangan mengakali pemeriksaan itu.
 
 Selalu pakai token. Jangan menulis warna hex atau `oklch()` langsung di komponen.
 
@@ -113,7 +113,7 @@ Gerak dipakai untuk menjelaskan perubahan, bukan menghias.
 ## 6. Komponen
 
 1. Cek dulu `src/components/ui/`. Jika komponennya sudah ada, pakai itu.
-2. Jika belum ada, tambahkan dari shadcn: `pnpm dlx shadcn@latest add <nama>`. Project ini memakai gaya `base-nova` dengan **Base UI** (`@base-ui/react`), sama dengan yang dipakai BlockNote. Jangan menambahkan Radix.
+2. Jika belum ada, tambahkan dari shadcn: `bunx shadcn@latest add <nama>`. Project ini memakai gaya `base-nova` dengan **Base UI** (`@base-ui/react`), sama dengan yang dipakai BlockNote. Jangan menambahkan Radix.
 3. Baru buat komponen sendiri jika shadcn tidak punya. Susun dari primitive Base UI dan token di atas.
 4. Gabungkan kelas dengan `cn()` dari `@/lib/utils`. Varian komponen memakai `cva`.
 5. Komponen untuk satu fitur tinggal di `src/features/<fitur>/`; yang dipakai lintas fitur di `src/components/`.
@@ -135,7 +135,7 @@ Gerak dipakai untuk menjelaskan perubahan, bukan menghias.
 ## 9. Sebelum selesai
 
 - [ ] Tampil benar di light dan dark mode.
-- [ ] Tidak ada warna hex di komponen, dan tidak ada teks ungu (`pnpm lint` lolos).
+- [ ] Tidak ada warna hex di komponen, dan tidak ada teks ungu (`bun run lint` lolos).
 - [ ] Bisa dipakai penuh dengan keyboard; focus ring terlihat.
 - [ ] Tidak ada animasi di luar `transform` dan `opacity`, tidak ada yang lebih dari 200 ms.
 - [ ] Semua string ada di `strings.ts` dan berbahasa Indonesia.
