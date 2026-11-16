@@ -1,6 +1,6 @@
 import { Component, lazy, type ReactNode, Suspense } from "react";
 import { Button } from "@/components/ui/button";
-import type { PageEditorUser } from "./page-editor";
+import type { PageEditorProps } from "./page-editor";
 import { editorStrings } from "./strings";
 
 const load = () => import("./page-editor");
@@ -39,13 +39,13 @@ class EditorBoundary extends Component<{ children: ReactNode }, BoundaryState> {
   }
 }
 
-export function LazyPageEditor({ pageId, user }: { pageId: string; user: PageEditorUser }) {
+export function LazyPageEditor(props: PageEditorProps) {
   return (
     <EditorBoundary>
       <Suspense
         fallback={<div className="min-h-40" role="status" aria-label={editorStrings.loading} />}
       >
-        <PageEditor pageId={pageId} user={user} />
+        <PageEditor {...props} />
       </Suspense>
     </EditorBoundary>
   );

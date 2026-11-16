@@ -4,6 +4,8 @@ import { BlockNoteView } from "@blocknote/shadcn";
 import "@blocknote/shadcn/style.css";
 import "./editor.css";
 import { useEffect, useState } from "react";
+import { resolveFileUrl } from "@/features/files/file-url";
+import { uploadWithProgress } from "@/features/files/upload-with-progress";
 import { useIsDark } from "@/features/theme/theme";
 import { idDictionary } from "./dictionary";
 import { cursorColor } from "./palette";
@@ -12,6 +14,13 @@ import { createEditorSession, type EditorSession } from "./session";
 import { editorStrings } from "./strings";
 
 export type PageEditorUser = { id: string; name: string; image: string | null };
+
+export type PageEditorProps = {
+  pageId: string;
+  user: PageEditorUser;
+  /** Ukuran terbesar satu unggahan, dalam byte (dari `/api/me`). */
+  maxUploadBytes: number;
+};
 
 /**
  * Cursor kolaborator dengan label nama yang selalu terlihat. Label bawaan BlockNote hanya
@@ -38,11 +47,27 @@ function renderNamedCursor(user: { name: string; color: string }): HTMLElement {
   return base;
 }
 
-function EditorSurface({ session, user }: { session: EditorSession; user: PageEditorUser }) {
+function EditorSurface({
+  session,
+  user,
+  maxUploadBytes,
+}: {
+  session: EditorSession;
+  user: PageEditorUser;
+  maxUploadBytes: number;
+}) {
   const isDark = useIsDark();
   const editor = useCreateBlockNote(
     withCollaboration({
       dictionary: idDictionary,
+      // Area tulis diberi nama supaya pembaca layar tidak mengumumkannya sebagai kotak tanpa nama.
+      domAttributes: { editor: { "aria-label": editorStrings.contentLabel } },
+      // Berkas yang dijatuhkan, ditempel, atau dipilih lewat blok gambar/berkas diunggah ke
+      // halaman ini. Yang disimpan di dokumen adalah alamat relatif (`/api/files/<id>`);
+      // `resolveFileUrl` memberinya host API saat ditampilkan.
+      uploadFile: async (file: File) =>
+        (await uploadWithProgress(file, { pageId: session.pageId, maxBytes: maxUploadBytes })).url,
+      resolveFileUrl: async (url: string) => resolveFileUrl(url),
       collaboration: {
         // BlockNote hanya butuh awareness dari provider (untuk cursor kolaborator).
         ...(session.provider.awareness
@@ -72,7 +97,7 @@ function EditorSurface({ session, user }: { session: EditorSession; user: PageEd
  * Editor isi halaman. Modul ini (beserta BlockNote dan Yjs) dimuat sebagai chunk terpisah;
  * lihat `lazy-editor.tsx`.
  */
-export default function PageEditor({ pageId, user }: { pageId: string; user: PageEditorUser }) {
+export default function PageEditor({ pageId, user, maxUploadBytes }: PageEditorProps) {
   const [session, setSession] = useState<EditorSession | null>(null);
   const [ready, setReady] = useState(false);
   const { id, name, image } = user;
@@ -110,5 +135,12 @@ export default function PageEditor({ pageId, user }: { pageId: string; user: Pag
     return <div className="min-h-40" role="status" aria-label={editorStrings.loading} />;
   }
 
-  return <EditorSurface key={session.doc.guid} session={session} user={user} />;
+  return (
+    <EditorSurface
+      key={session.doc.guid}
+      session={session}
+      user={user}
+      maxUploadBytes={maxUploadBytes}
+    />
+  );
 }

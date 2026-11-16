@@ -1,5 +1,6 @@
 export const editorStrings = {
   loading: "Memuat isi halaman",
+  contentLabel: "Isi halaman",
   loadFailed: "Editor gagal dimuat. Periksa koneksimu lalu coba lagi.",
   retry: "Coba lagi",
 

@@ -5,12 +5,14 @@ import { meQueryOptions } from "@/features/auth/me";
 import {
   createPage,
   deletePagePermanently,
+  duplicatePage,
   type MoveTarget,
   movePage,
   renamePage,
   restorePage,
   setFavorite,
   trashPage,
+  updatePageMeta,
 } from "./actions";
 import { getPage } from "./cache";
 import { useTreeStore } from "./tree-store";
@@ -55,6 +57,21 @@ export function usePageActions() {
 
       move(id: string, target: MoveTarget) {
         movePage(queryClient, id, target);
+      },
+
+      setIcon(id: string, icon: string | null) {
+        updatePageMeta(queryClient, id, { icon });
+      },
+
+      setCover(id: string, coverUrl: string | null) {
+        updatePageMeta(queryClient, id, { coverUrl });
+      },
+
+      /** Menduplikat halaman beserta isi dan halaman di dalamnya; barisnya langsung muncul. */
+      duplicate(id: string) {
+        const me = queryClient.getQueryData(meQueryOptions.queryKey);
+        if (!me) return;
+        duplicatePage(queryClient, id, me.user.id);
       },
 
       /** Memindahkan ke sampah; jika halaman yang sedang dibuka ikut terhapus, pindah ke induknya. */

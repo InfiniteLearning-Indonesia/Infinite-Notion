@@ -25,7 +25,7 @@ Setup pertama: pasang Node.js 24 dan Bun (versi di `packageManager` pada `packag
 
 ## Stack
 
-React 19, Vite, TypeScript strict, TanStack Router (file-based), TanStack Query, TanStack Virtual, Zustand, dnd-kit, Tailwind CSS v4, shadcn/ui gaya `base-nova` di atas Base UI, sonner (toast), Inter Variable, `openapi-fetch`, client Better Auth. Editor: BlockNote 0.57 (`core`, `react`, `shadcn`) + Yjs + `@hocuspocus/provider` + `y-indexeddb`.
+React 19, Vite, TypeScript strict, TanStack Router (file-based), TanStack Query, TanStack Virtual, Zustand, dnd-kit, Tailwind CSS v4, shadcn/ui gaya `base-nova` di atas Base UI, sonner (toast), cmdk (palet pencarian), `emojibase-data` (pemilih ikon), Inter Variable, `openapi-fetch`, client Better Auth. Editor: BlockNote 0.57 (`core`, `react`, `shadcn`) + Yjs + `@hocuspocus/provider` + `y-indexeddb`. Test aksesibilitas: `@axe-core/playwright`.
 
 ## Struktur
 
@@ -34,13 +34,21 @@ src/
   routes/            route file-based; `_app` = layout halaman yang butuh login
   routeTree.gen.ts   hasil generate plugin router; di-commit, jangan diedit
   components/ui/     komponen shadcn
-  components/        komponen bersama lintas fitur (brand-logo, not-found, route-error)
+  components/        komponen bersama lintas fitur (brand-logo, not-found, route-error; versi
+                     `Shell*` untuk route di dalam kerangka aplikasi)
   features/
     auth/            me.ts (sesi), auth-client.ts (login/logout), login-page, redirect
-    shell/           app-shell, sidebar, topbar, user-menu, resize-handle, sidebar-store
+    shell/           app-shell, sidebar, topbar, user-menu, resize-handle, sidebar-store,
+                     overlay-store (dialog tingkat aplikasi: pencarian, pintasan)
     pages/           data dan aksi halaman: queries, cache, actions (optimistic), events (SSE),
-                     tree, position, drop (proyeksi drag-and-drop), tree-store, page-view,
+                     tree, position, drop (proyeksi drag-and-drop), keyboard-move, tree-store,
+                     page-view, page-header (ikon dan cover), icon-picker, emoji-data,
                      breadcrumbs, trash-dialog
+    search/          palet pencarian Ctrl+K (search-dialog, chunk terpisah lewat search-host),
+                     local-search (cocok judul di perangkat), recent-store (terakhir dibuka)
+    files/           upload (XMLHttpRequest dengan kemajuan), upload-with-progress (toast),
+                     file-url (alamat relatif berkas → alamat API)
+    shortcuts/       daftar shortcut global, use-global-shortcuts, shortcuts-dialog
     sidebar/         page-nav (daftar tervirtualisasi + drag-and-drop), page-row
     editor/          session (Y.Doc + IndexedDB + Hocuspocus), page-editor (BlockNote, chunk
                      terpisah), lazy-editor, editor-status (status simpan + avatar di topbar),
@@ -100,6 +108,16 @@ scripts/             check-brand.ts
 - **Gaya editor** ada di `editor.css` (skala judul, tautan, warna seleksi, label cursor). `globals.css` wajib memuat `@source` ke `@blocknote/shadcn`, kalau tidak menu editor tampil tanpa gaya.
 - **Keluar menghapus salinan lokal** semua dokumen dari perangkat (`clearLocalDocuments`).
 
+## Pencarian, berkas, dan shortcut
+
+- **Pencarian (Ctrl+K):** judul dicocokkan langsung dari cache `["pages"]` di setiap ketikan; server (`/api/search`, judul dan isi) dipanggil 150 ms setelah ketikan terakhir dan hanya menambah baris di bawah kecocokan lokal, supaya daftar tidak melompat. Kotak kosong menampilkan halaman yang terakhir dibuka di perangkat ini (`recent-store`). Chunk palet (termasuk cmdk) diunduh saat browser menganggur setelah shell tampil.
+- **Ctrl+K di editor** membuat tautan jika ada teks terpilih (shortcut BlockNote); tanpa teks terpilih membuka pencarian. Aturannya di `use-global-shortcuts.ts`.
+- **Shortcut global** didefinisikan di satu tempat (`features/shortcuts/shortcuts.ts`) dan dicocokkan lewat `event.code` atau `event.key`. Jangan memakai kombinasi milik browser (Ctrl+N, Ctrl+T, Ctrl+W, Ctrl+P, dst.); ada test yang menjaganya. Shortcut baru juga dicantumkan di `shortcuts-dialog.tsx`.
+- **Berkas** diunggah sebagai body mentah ke `POST /api/files` (bukan multipart) lewat `uploadFile` di `features/files/upload.ts`, yang menolak berkas kosong atau melebihi `me.limits.maxUploadBytes` sebelum mengirim. Yang disimpan di dokumen dan di `coverUrl` adalah alamat relatif `/api/files/<id>`; `resolveFileUrl` memberinya host API saat ditampilkan. Jangan menyimpan alamat absolut.
+- **Ikon halaman** dipilih dari `emojibase-data` (nama dan kata kunci berbahasa Inggris; emojibase tidak punya data Bahasa Indonesia). Emoji di atas `MAX_EMOJI_VERSION` (15) disaring karena tampil sebagai kotak kosong di Windows. Data emoji dimuat sebagai chunk terpisah saat pemilih pertama dibuka.
+- **Cover** hanya menerima gambar raster; tipenya ditentukan server dari isi berkas.
+- **Dialog tingkat aplikasi** (pencarian, pintasan) dibuka lewat `useOverlayStore` dan mengembalikan fokus ke elemen semula saat ditutup (`overlayReturnFocus`).
+
 ## Tema
 
 `features/theme/theme.ts` menyimpan pilihan sebagai string polos di localStorage `infinite-notion:theme`. Skrip kecil di `index.html` membaca kunci yang sama sebelum React dimuat supaya tidak ada kedipan tema; jika kunci atau formatnya diubah, ubah keduanya.
@@ -109,7 +127,10 @@ scripts/             check-brand.ts
 `bun run e2e` menyalakan dua server sendiri di port khusus: backend mode test di 3101 (`bun run start:e2e` di `../backend`, di atas database test yang dikosongkan) dan Vite di 5174. Syaratnya: repo backend ada di `../backend` dan `TEST_DATABASE_URL` terisi di `../backend/.env`. Login di test memakai `loginAs()` dari `e2e/helpers.ts`, yang memanggil endpoint login khusus test di backend. E2E belum berjalan di CI.
 
 - `e2e/pages.spec.ts` dan `e2e/editor.spec.ts` berbagi satu workspace dan mengosongkan halamannya di awal tiap test (`resetPages`). Test di tiap file berjalan bergantian, dan proyek `editor` menunggu proyek `halaman` selesai (lihat `playwright.config.ts`). Test baru yang membuat halaman ditaruh di salah satu dari dua file itu. Saat mengulang test (`--repeat-each`), tambahkan `--workers=1`; tanpa itu pengulangan berjalan paralel dan saling menghapus halaman.
-- **Mengukur performa harus di atas build produksi:** PowerShell `$env:E2E_PREVIEW = "1"; bun run e2e`. Di dev server React jauh lebih lambat (sidebar 2.000 halaman: frame p95 sekitar 33 ms di dev, 16,7 ms di build produksi).
+- `e2e/polish.spec.ts` (Fase 4A: pencarian, berkas, ikon, cover, duplikat, shortcut, aksesibilitas, performa) juga berbagi workspace itu; proyek `polish` menunggu proyek `editor`.
+- **Mengukur performa harus di atas build produksi:** PowerShell `$env:E2E_PREVIEW = "1"; bun run e2e`. Batas waktu frame dan pindah halaman hanya ditegakkan di mode itu; di dev server angkanya hanya dicatat, karena React mode dev dan transformasi Vite membuatnya melompat-lompat tergantung beban mesin.
+- Server e2e memakai cache Vite sendiri (`node_modules/.vite-e2e`, lewat `VITE_CACHE_DIR`) dan server backend e2e menyimpan berkas di folder temp dengan batas unggahan 1 MB.
+- **Aksesibilitas** diperiksa otomatis dengan axe (WCAG 2.1 AA) di beranda, halaman dengan editor, palet pencarian, dialog pintasan, dan pemilih ikon, di tema terang dan gelap.
 
 ## Kontrak API
 
@@ -126,6 +147,8 @@ Backend mengekspor `openapi.json` (`bun run openapi:export` di repo backend). Se
 - **`better-auth` dikunci di versi yang sama dengan backend.** Naikkan keduanya bersamaan.
 - **Biome dikunci di 2.6.5.** Windows (Smart App Control) di mesin dev memblokir `biome.exe` rilis yang masih terlalu baru. Naikkan versi hanya setelah `bunx biome --version` terbukti jalan.
 - **`api:generate` berjalan lewat `bunx openapi-typescript@7.13.0`, di luar dependency project.** `openapi-typescript` belum mendukung TypeScript 7 yang dipakai project ini; lewat `bunx` ia memakai TypeScript 5 miliknya sendiri. Versi `openapi-typescript` dikunci di script; versi TypeScript 5-nya tidak (bunx hanya menerima satu paket).
+- **Warna `--muted-foreground` sedikit lebih gelap dari bawaan shadcn** (`oklch(0.54 0 0)`, bukan 0.556) supaya teks sekunder tetap berkontras 4.5:1 di atas latar hover dan item terpilih.
+- **Pindah halaman didominasi pembuatan editor BlockNote** (kerja CPU sinkron, sekitar 30–100 ms tergantung beban mesin). Memarkir dokumen halaman yang ditinggalkan di memori sudah dicoba dan tidak mempercepat apa pun.
 - **`node_modules` memakai tata letak terisolasi** (`linker = "isolated"` di `bunfig.toml`), seperti pnpm. Jangan diganti ke `hoisted`: `lib0` 0.2.x akan tersalin ke enam paket Yjs dan masuk bundle editor berkali-kali. Di Windows tata letak ini membuat path yang panjang (terpanjang sekitar 232 dari batas 260 karakter di lokasi sekarang); jika folder project dipindah ke path yang lebih panjang, `bun install` bisa gagal dengan `ENAMETOOLONG`.
 - **Setelah `bun install` yang mengubah dependency, dev server yang sedang jalan harus di-restart.** Vite yang sudah jalan tetap menyajikan hasil optimasi dependency yang lama.
 - **Akhir baris selalu LF** (`.gitattributes`), termasuk di Windows.

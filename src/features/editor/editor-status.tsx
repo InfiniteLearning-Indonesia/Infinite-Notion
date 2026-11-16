@@ -60,7 +60,9 @@ function CollaboratorAvatar({ person }: { person: Collaborator }) {
           {person.image ? (
             <AvatarImage src={person.image} alt="" referrerPolicy="no-referrer" />
           ) : null}
-          <AvatarFallback className="text-[0.625rem]">{initialsOf(person.name)}</AvatarFallback>
+          <AvatarFallback className="text-[0.625rem] text-foreground">
+            {initialsOf(person.name)}
+          </AvatarFallback>
         </Avatar>
       </TooltipTrigger>
       <TooltipContent side="bottom">{person.name}</TooltipContent>

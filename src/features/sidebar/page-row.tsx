@@ -1,6 +1,15 @@
 import { useDraggable } from "@dnd-kit/core";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, FileText, MoreHorizontal, Pencil, Plus, Star, Trash2 } from "lucide-react";
+import {
+  ChevronRight,
+  Copy,
+  FileText,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Star,
+  Trash2,
+} from "lucide-react";
 import { memo, useEffect, useRef, useState } from "react";
 import {
   DropdownMenu,
@@ -10,6 +19,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { TITLE_MAX_LENGTH } from "@/features/pages/actions";
+import type { KeyboardMove } from "@/features/pages/keyboard-move";
 import { pageStrings } from "@/features/pages/strings";
 import type { TreeRow } from "@/features/pages/tree";
 import type { Page } from "@/features/pages/types";
@@ -29,7 +39,19 @@ export type RowHandlers = {
   stopRename: () => void;
   rename: (id: string, title: string) => void;
   setFavorite: (id: string, favorite: boolean) => void;
+  duplicate: (id: string) => void;
   trash: (id: string) => void;
+  /** Memindahkan fokus ke baris halaman sebelum (-1) atau sesudahnya (+1). */
+  focusNeighbor: (id: string, section: "favorites" | "tree", delta: -1 | 1) => void;
+  /** Memindahkan halaman lewat keyboard (Alt + tombol panah). */
+  moveByKeyboard: (id: string, direction: KeyboardMove) => void;
+};
+
+const MOVE_BY_KEY: Record<string, KeyboardMove | undefined> = {
+  ArrowUp: "up",
+  ArrowDown: "down",
+  ArrowRight: "indent",
+  ArrowLeft: "outdent",
 };
 
 type PageRowProps = {
@@ -146,6 +168,10 @@ function RowMenu({
           <Star aria-hidden="true" />
           {favorite ? pageStrings.removeFavorite : pageStrings.addFavorite}
         </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => handlers.duplicate(page.id)}>
+          <Copy aria-hidden="true" />
+          {pageStrings.duplicate}
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onClick={() => handlers.trash(page.id)}>
           <Trash2 aria-hidden="true" />
@@ -229,7 +255,23 @@ export const PageRow = memo(function PageRow({
           aria-current={active ? "page" : undefined}
           onClick={closeSidebarOnNarrowScreen}
           onKeyDown={(event) => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey) return;
             if (event.key === "F2") handlers.startRename(page.id);
+
+            // Alt + panah memindahkan halaman: padanan drag-and-drop tanpa mouse.
+            if (event.altKey) {
+              const direction = MOVE_BY_KEY[event.key];
+              if (!direction || !inTree) return;
+              event.preventDefault();
+              handlers.moveByKeyboard(page.id, direction);
+              return;
+            }
+
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+              event.preventDefault();
+              handlers.focusNeighbor(page.id, section, event.key === "ArrowDown" ? 1 : -1);
+              return;
+            }
             if (!inTree || !hasChildren) return;
             if (event.key === "ArrowRight") handlers.expand(page.id);
             if (event.key === "ArrowLeft") handlers.collapse(page.id);

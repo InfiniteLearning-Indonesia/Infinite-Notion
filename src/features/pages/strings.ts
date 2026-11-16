@@ -8,6 +8,8 @@ export const pageStrings = {
   renameLabel: "Nama halaman",
   addFavorite: "Tambahkan ke favorit",
   removeFavorite: "Hapus dari favorit",
+  duplicate: "Duplikat",
+  duplicateSuffix: " (salinan)",
   delete: "Pindahkan ke sampah",
   expand: "Buka daftar halaman di dalamnya",
   collapse: "Tutup daftar halaman di dalamnya",
@@ -42,6 +44,36 @@ export const pageStrings = {
 
   recentPages: "Terakhir diubah",
 
+  addIcon: "Tambah ikon",
+  changeIcon: "Ganti ikon",
+  removeIcon: "Hapus ikon",
+  iconPickerTitle: "Pilih ikon",
+  iconSearchPlaceholder: "Cari emoji (kata bahasa Inggris)…",
+  iconSearchLabel: "Cari emoji",
+  iconSearchEmpty: "Tidak ada emoji yang cocok.",
+  iconLoading: "Memuat emoji",
+  iconLoadFailed: "Daftar emoji gagal dimuat. Periksa koneksimu lalu coba lagi.",
+  iconGroups: {
+    0: "Wajah dan emosi",
+    1: "Orang dan tubuh",
+    3: "Hewan dan alam",
+    4: "Makanan dan minuman",
+    5: "Perjalanan dan tempat",
+    6: "Aktivitas",
+    7: "Benda",
+    8: "Simbol",
+    9: "Bendera",
+  } as Record<number, string>,
+  iconSearchResults: "Hasil pencarian",
+
+  addCover: "Tambah cover",
+  changeCover: "Ganti cover",
+  removeCover: "Hapus cover",
+  coverAlt: "Cover halaman",
+  coverFileLabel: "Pilih gambar cover",
+
+  moved: (title: string) => `"${title}" dipindahkan`,
+
   errors: {
     network: "Server tidak terjangkau. Periksa koneksimu.",
     create: "Halaman gagal dibuat. Coba lagi.",
@@ -52,6 +84,10 @@ export const pageStrings = {
     restore: "Halaman gagal dipulihkan. Coba lagi.",
     deletePermanently: "Halaman gagal dihapus permanen. Coba lagi.",
     favorite: "Favorit gagal disimpan. Coba lagi.",
+    update: "Perubahan gagal disimpan. Coba lagi.",
+    duplicate: "Halaman gagal diduplikat. Coba lagi.",
+    duplicateTooLarge: "Halaman ini berisi terlalu banyak halaman untuk diduplikat sekaligus.",
+    coverNotImage: "Cover harus berupa gambar (PNG, JPEG, GIF, WebP, atau AVIF).",
     inTrash: "Halaman ini sudah ada di sampah.",
   },
 } as const;

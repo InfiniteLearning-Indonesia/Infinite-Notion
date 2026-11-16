@@ -1,3 +1,5 @@
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 // Port khusus e2e, berbeda dari dev (5173/3001), supaya tidak pernah memakai server dev
@@ -8,6 +10,8 @@ export const E2E_WEB_URL = `http://localhost:${E2E_WEB_PORT}`;
 export const E2E_API_URL = `http://localhost:${E2E_API_PORT}`;
 export const E2E_COLLAB_PORT = 3102;
 export const E2E_COLLAB_URL = `ws://localhost:${E2E_COLLAB_PORT}`;
+/** Batas unggahan di server e2e, sengaja kecil supaya penolakan berkas besar mudah diuji. */
+export const E2E_MAX_UPLOAD_MB = 1;
 
 // E2E_PREVIEW=1 menjalankan test di atas hasil build produksi, bukan dev server. Dipakai
 // untuk mengukur performa: build dev React jauh lebih lambat dan angkanya menyesatkan.
@@ -26,13 +30,13 @@ export default defineConfig({
     baseURL: E2E_WEB_URL,
     trace: "on-first-retry",
   },
-  // `pages.spec.ts` dan `editor.spec.ts` berbagi satu workspace dan mengosongkan halamannya,
-  // jadi keduanya tidak boleh berjalan bersamaan: editor menunggu halaman selesai. File lain
-  // tetap paralel.
+  // `pages.spec.ts`, `editor.spec.ts`, dan `polish.spec.ts` berbagi satu workspace dan
+  // mengosongkan halamannya, jadi tidak boleh berjalan bersamaan: masing-masing menunggu yang
+  // sebelumnya selesai. File lain tetap paralel.
   projects: [
     {
       name: "chromium",
-      testIgnore: [/pages\.spec\.ts/, /editor\.spec\.ts/],
+      testIgnore: [/pages\.spec\.ts/, /editor\.spec\.ts/, /polish\.spec\.ts/],
       use: { ...devices["Desktop Chrome"] },
     },
     { name: "halaman", testMatch: /pages\.spec\.ts/, use: { ...devices["Desktop Chrome"] } },
@@ -40,6 +44,12 @@ export default defineConfig({
       name: "editor",
       testMatch: /editor\.spec\.ts/,
       dependencies: ["halaman"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "polish",
+      testMatch: /polish\.spec\.ts/,
+      dependencies: ["editor"],
       use: { ...devices["Desktop Chrome"] },
     },
   ],
@@ -58,6 +68,9 @@ export default defineConfig({
         COLLAB_PORT: String(E2E_COLLAB_PORT),
         API_URL: E2E_API_URL,
         WEB_ORIGIN: E2E_WEB_URL,
+        // Berkas unggahan test tidak boleh bercampur dengan berkas dev.
+        FILES_DIR: join(tmpdir(), "infinite-notion-e2e-files"),
+        MAX_UPLOAD_MB: String(E2E_MAX_UPLOAD_MB),
       },
     },
     {
@@ -68,6 +81,8 @@ export default defineConfig({
       env: {
         VITE_API_URL: E2E_API_URL,
         VITE_COLLAB_URL: E2E_COLLAB_URL,
+        // Cache dependency terpisah dari dev server (node_modules/.vite).
+        VITE_CACHE_DIR: "node_modules/.vite-e2e",
       },
     },
   ],

@@ -29,6 +29,26 @@ async function typeInEditor(page: Page, text: string) {
   await page.keyboard.type(text);
 }
 
+/**
+ * Menaruh kursor di akhir paragraf yang berisi `text`, lalu memastikan kursornya memang di
+ * sana. Label cursor kolaborator bisa muncul dan menggeser tata letak tepat saat klik, jadi
+ * kliknya diulang sampai kursor berada di paragraf yang benar.
+ */
+async function caretAtEndOf(page: Page, text: string) {
+  await expect(async () => {
+    await editor(page).getByText(text).click();
+    await page.keyboard.press("End");
+    const inParagraph = await page.evaluate((expected) => {
+      const node = window.getSelection()?.anchorNode;
+      const block = (node instanceof Element ? node : node?.parentElement)?.closest(
+        ".bn-inline-content",
+      );
+      return block?.textContent?.startsWith(expected) ?? false;
+    }, text);
+    expect(inParagraph, `kursor di paragraf "${text}"`).toBe(true);
+  }).toPass({ timeout: 5000 });
+}
+
 /** Browser kedua dengan user lain, sudah login. */
 async function secondUser(browser: Browser, name: string) {
   const context = await browser.newContext({ baseURL: E2E_WEB_URL });
@@ -316,10 +336,8 @@ test.describe("mengedit bersama", () => {
     await expect(editor(other.page)).toContainText("Baris B");
 
     // Citra di akhir baris pertama, Bima di akhir baris kedua; keduanya mengetik serentak.
-    await editor(page).getByText("Baris A").click();
-    await page.keyboard.press("End");
-    await editor(other.page).getByText("Baris B").click();
-    await other.page.keyboard.press("End");
+    await caretAtEndOf(page, "Baris A");
+    await caretAtEndOf(other.page, "Baris B");
     await Promise.all([
       page.keyboard.type(" dari Citra", { delay: 15 }),
       other.page.keyboard.type(" dari Bima", { delay: 15 }),

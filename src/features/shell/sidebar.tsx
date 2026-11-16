@@ -1,13 +1,18 @@
 import { Link } from "@tanstack/react-router";
-import { Home, PanelLeftClose } from "lucide-react";
+import { Home, PanelLeftClose, Search } from "lucide-react";
 import type { RefObject } from "react";
 import { BrandLogo } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
+import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Me } from "@/features/auth/me";
 import { TrashDialog } from "@/features/pages/trash-dialog";
+import { preloadSearch } from "@/features/search/search-host";
+import { searchStrings } from "@/features/search/strings";
+import { comboKeys, GLOBAL_SHORTCUTS } from "@/features/shortcuts/shortcuts";
 import { PageNav } from "@/features/sidebar/page-nav";
 import { cn } from "@/lib/utils";
+import { useOverlayStore } from "./overlay-store";
 import { ResizeHandle } from "./resize-handle";
 import { closeSidebarOnNarrowScreen, useSidebarStore } from "./sidebar-store";
 import { shellStrings } from "./strings";
@@ -21,6 +26,7 @@ type SidebarProps = {
 export function Sidebar({ me, shellRef }: SidebarProps) {
   const collapsed = useSidebarStore((state) => state.collapsed);
   const setCollapsed = useSidebarStore((state) => state.setCollapsed);
+  const setSearchOpen = useOverlayStore((state) => state.setSearchOpen);
 
   return (
     <aside
@@ -57,7 +63,26 @@ export function Sidebar({ me, shellRef }: SidebarProps) {
       </div>
 
       <nav aria-label={shellStrings.pagesNavLabel} className="flex min-h-0 flex-1 flex-col">
-        <div className="shrink-0 px-2 py-1">
+        <div className="flex shrink-0 flex-col gap-0.5 px-2 py-1">
+          <button
+            type="button"
+            aria-keyshortcuts="Control+K Meta+K"
+            onClick={() => setSearchOpen(true)}
+            // Chunk palet pencarian diunduh begitu tombolnya disentuh, sebelum diklik.
+            onPointerEnter={preloadSearch}
+            onFocus={preloadSearch}
+            className="flex h-(--row-height) w-full items-center gap-2 rounded-md px-2 text-left text-sm outline-none transition-colors duration-120 ease-snappy hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <Search aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+            <span className="min-w-0 flex-1 truncate">{searchStrings.open}</span>
+            <KbdGroup aria-hidden="true">
+              {comboKeys(GLOBAL_SHORTCUTS.search).map((key) => (
+                <Kbd key={key} className="bg-foreground/8">
+                  {key}
+                </Kbd>
+              ))}
+            </KbdGroup>
+          </button>
           <Link
             to="/"
             activeOptions={{ exact: true }}

@@ -25,6 +25,7 @@ vi.mock("@/lib/api/client", async () => {
     api: createApiClient("http://api.test", ((request: Request) =>
       fetchMock(request)) as typeof fetch),
     setUnauthorizedHandler: vi.fn(),
+    notifyUnauthorized: vi.fn(),
   };
 });
 
@@ -54,6 +55,7 @@ const alya: Me = {
     slug: "infinite-learning",
   },
   role: "owner",
+  limits: { maxUploadBytes: 25 * 1024 * 1024 },
 };
 
 /** Tiruan server: sesi sesuai `me`, dan daftar halaman berisi `pages`. */
@@ -142,9 +144,9 @@ describe("app shell", () => {
     const sidebar = screen.getByRole("complementary", { name: shellStrings.sidebarLabel });
     expect(sidebar).toHaveTextContent(commonStrings.appName);
     expect(screen.getByRole("link", { name: shellStrings.home })).toHaveAttribute("href", "/");
-    expect(screen.getByRole("button", { name: shellStrings.userMenu })).toHaveTextContent(
-      "Alya Putri",
-    );
+    expect(
+      screen.getByRole("button", { name: new RegExp(`^${shellStrings.userMenu}`) }),
+    ).toHaveTextContent("Alya Putri");
 
     const location = screen.getByRole("navigation", { name: shellStrings.breadcrumbLabel });
     expect(location).toHaveTextContent("Infinite Learning");

@@ -1,0 +1,17 @@
+export const searchStrings = {
+  open: "Cari",
+  title: "Cari halaman",
+  description: "Ketik untuk mencari dari judul dan isi halaman.",
+  placeholder: "Cari judul atau isi halaman…",
+  groupRecent: "Terakhir dibuka",
+  groupResults: "Halaman",
+  groupActions: "Aksi",
+  newPage: "Halaman baru",
+  empty: (query: string) => `Tidak ada halaman yang cocok dengan "${query}".`,
+  emptyWorkspace: "Belum ada halaman untuk dicari.",
+  hintNavigate: "pilih",
+  hintOpen: "buka",
+  hintClose: "tutup",
+  failed: "Pencarian isi halaman sedang tidak tersedia. Hasil di atas hanya dari judul.",
+  loading: "Memuat pencarian",
+} as const;

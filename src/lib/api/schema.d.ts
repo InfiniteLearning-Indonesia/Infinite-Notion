@@ -395,6 +395,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pages/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Duplikat halaman beserta isi dan halaman di dalamnya */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DuplicatePageBody"];
+                };
+            };
+            responses: {
+                /** @description Halaman baru; duplikat halaman asal ada di urutan pertama */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DuplicatedPages"];
+                    };
+                };
+                /** @description Input tidak valid */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Halaman tidak ditemukan */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description ID sudah dipakai, halaman ada di sampah, atau isinya terlalu banyak */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pages/{id}/restore": {
         parameters: {
             query?: never;
@@ -848,6 +926,251 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cari halaman dari judul dan isi */
+        get: {
+            parameters: {
+                query: {
+                    q: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Halaman yang cocok, paling relevan lebih dulu */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SearchResults"];
+                    };
+                };
+                /** @description Input tidak valid */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Terlalu banyak permintaan */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unggah berkas ke sebuah halaman
+         * @description Isi berkas dikirim apa adanya sebagai body permintaan (bukan multipart), supaya bisa langsung dialirkan ke penyimpanan. Tipe berkas ditentukan server dari isinya.
+         */
+        post: {
+            parameters: {
+                query: {
+                    /** @description UUID v7 yang dibuat client */
+                    id: string;
+                    pageId: string;
+                    /** @description Nama asli berkas */
+                    name: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            responses: {
+                /** @description Berkas tersimpan */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["File"];
+                    };
+                };
+                /** @description Input tidak valid atau berkas kosong */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Halaman tidak ditemukan */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description ID berkas sudah dipakai, atau halaman ada di sampah */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Berkas terlalu besar */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Terlalu banyak permintaan */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/files/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Isi berkas
+         * @description Hanya gambar raster yang dikirim untuk ditampilkan langsung; tipe lain dikirim sebagai unduhan. Mendukung header `Range` (satu rentang).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Isi berkas */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+                /** @description Sebagian isi berkas */
+                206: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+                /** @description Belum masuk */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Berkas tidak ditemukan */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Rentang tidak bisa dipenuhi */
+                416: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -873,6 +1196,10 @@ export interface components {
             };
             /** @enum {string} */
             role: "owner" | "admin" | "member";
+            limits: {
+                /** @description Ukuran terbesar satu unggahan berkas, dalam byte */
+                maxUploadBytes: number;
+            };
         };
         Error: {
             error: {
@@ -922,12 +1249,24 @@ export interface components {
         UpdatePageBody: {
             title?: string;
             icon?: string | null;
-            /** Format: uri */
+            /** @example /api/files/0196f0c2-1c1e-7c3a-9d5e-2f6f3f6f3f6f */
             coverUrl?: string | null;
         };
         MovePageBody: {
             /** Format: uuid */
             parentId: string | null;
+            /** @example a0 */
+            position: string;
+        };
+        DuplicatedPages: {
+            pages: components["schemas"]["Page"][];
+        };
+        DuplicatePageBody: {
+            /**
+             * Format: uuid
+             * @description UUID v7 halaman baru, dibuat client
+             */
+            id: string;
             /** @example a0 */
             position: string;
         };
@@ -990,6 +1329,41 @@ export interface components {
             token: string;
             /** Format: date-time */
             expiresAt: string;
+        };
+        SearchResults: {
+            results: components["schemas"]["SearchResult"][];
+        };
+        SearchResult: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            icon: string | null;
+            /** Format: uuid */
+            parentId: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description Potongan isi di sekitar kata yang cocok; `match` menandai kata yang cocok. Null jika yang cocok hanya judulnya. */
+            snippet: {
+                text: string;
+                match: boolean;
+            }[] | null;
+        };
+        File: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            pageId: string | null;
+            name: string;
+            /** @description Tipe menurut isi berkas, bukan pengakuan client */
+            mime: string;
+            size: number;
+            /**
+             * @description Alamat berkas relatif terhadap alamat API
+             * @example /api/files/0196f0c2-1c1e-7c3a-9d5e-2f6f3f6f3f6f
+             */
+            url: string;
+            /** Format: date-time */
+            createdAt: string;
         };
     };
     responses: never;

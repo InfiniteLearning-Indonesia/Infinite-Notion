@@ -15,6 +15,11 @@ export function setUnauthorizedHandler(handler: () => void): void {
   unauthorizedHandler = handler;
 }
 
+/** Untuk permintaan yang tidak lewat `api` (unggahan berkas) dan mendapat jawaban 401. */
+export function notifyUnauthorized(): void {
+  unauthorizedHandler?.();
+}
+
 api.use({
   onRequest({ request }) {
     // Server menyertakan ID ini pada event yang disiarkan (lihat client-id.ts).

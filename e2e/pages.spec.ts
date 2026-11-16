@@ -611,10 +611,15 @@ test.describe("2.000 halaman", () => {
     console.log(
       `[2.000 halaman] baris di DOM: ${mounted}; frame p95 gulir biasa ${scrollP95.toFixed(1)} ms, gulir sangat cepat ${flingP95.toFixed(1)} ms, seret ${dragP95.toFixed(1)} ms`,
     );
-    // Batas longgar supaya tidak goyah di mesin lambat; angka sebenarnya dicatat di atas.
-    expect(scrollP95).toBeLessThan(50);
-    expect(flingP95).toBeLessThan(80);
-    expect(dragP95).toBeLessThan(50);
+    // Batas waktu frame hanya bermakna di build produksi (`E2E_PREVIEW=1`). Di dev server
+    // React mode dev dan transformasi Vite membuat angkanya melompat-lompat tergantung beban
+    // mesin (terukur 33–300 ms pada kode yang sama), jadi di sana angkanya hanya dicatat.
+    // Virtualisasi (jumlah baris di DOM) tetap diperiksa di kedua mode.
+    if (process.env.E2E_PREVIEW === "1") {
+      expect(scrollP95).toBeLessThan(50);
+      expect(flingP95).toBeLessThan(80);
+      expect(dragP95).toBeLessThan(50);
+    }
 
     // Pemindahan tadi benar-benar tersimpan: halaman terakhir bukan lagi yang paling akhir.
     await expect

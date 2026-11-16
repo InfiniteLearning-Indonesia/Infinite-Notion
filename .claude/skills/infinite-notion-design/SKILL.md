@@ -105,7 +105,8 @@ Gerak dipakai untuk menjelaskan perubahan, bukan menghias.
 
 - **Optimistic.** Setiap aksi metadata (buat, ubah nama, pindah, hapus, favorit) langsung mengubah tampilan, lalu dikirim ke server. Jika gagal: kembalikan keadaan dan tampilkan toast.
 - **Tanpa spinner** untuk aksi yang biasanya selesai di bawah 300 ms. Skeleton hanya untuk muatan pertama; data yang sudah pernah dimuat ditampilkan dari cache dulu.
-- **Keyboard-first.** Semua aksi utama punya shortcut, semua elemen interaktif bisa dicapai dengan Tab, dan focus ring (ungu) selalu terlihat. Jangan menghapus `outline` tanpa pengganti.
+- **Keyboard-first.** Semua aksi utama punya shortcut, semua elemen interaktif bisa dicapai dengan Tab, dan focus ring (ungu) selalu terlihat. Jangan menghapus `outline` tanpa pengganti. Shortcut global didefinisikan di `src/features/shortcuts/shortcuts.ts` dan ditampilkan di dialog "Pintasan keyboard" (Ctrl+/); tulis kombinasi tombol dengan komponen `Kbd`. Jangan memakai kombinasi milik browser.
+- Dialog yang dibuka dari mana saja (pencarian, pintasan) mengembalikan fokus ke tempat semula saat ditutup. Saat dibuka, fokus jangan mendarat di area gulir yang menampilkan bingkai fokus besar.
 - State yang wajib ada pada elemen interaktif: hover, focus-visible, active, disabled. Hover memakai `bg-accent` atau `bg-muted`, bukan perubahan warna teks.
 - Target sentuh minimal 28×28px.
 - Aksi yang merusak (hapus permanen) meminta konfirmasi; aksi yang bisa dibatalkan (pindah ke trash) tidak, cukup toast dengan tombol "Urungkan".
@@ -127,7 +128,8 @@ Gerak dipakai untuk menjelaskan perubahan, bukan menghias.
 
 ## 8. Aksesibilitas
 
-- Kontras teks minimal 4.5:1, elemen antarmuka non-teks minimal 3:1. Token bawaan sudah memenuhi; periksa ulang jika menumpuk transparansi.
+- Kontras teks minimal 4.5:1, elemen antarmuka non-teks minimal 3:1. Token bawaan sudah memenuhi, termasuk `text-muted-foreground` di atas `bg-accent`/`bg-muted`; periksa ulang jika menumpuk transparansi (misalnya `text-muted-foreground/60`). E2E `polish.spec.ts` memeriksa ini dengan axe di tema terang dan gelap.
+- Ikon pada baris kepala halaman, emoji, dan gambar dekoratif diberi `aria-hidden` atau `alt=""`. Tombol yang teksnya terlihat memakai teks itu sebagai namanya (tambahkan `sr-only` bila perlu konteks), bukan `aria-label` yang berbeda dari teks yang terlihat.
 - Tombol berisi ikon saja wajib punya `aria-label`. Ikon dekoratif diberi `aria-hidden="true"`.
 - Pakai elemen semantik (`button`, `a`, `nav`, `main`, heading berurutan) sebelum ARIA.
 - Status tidak boleh disampaikan dengan warna saja; sertakan ikon atau teks.

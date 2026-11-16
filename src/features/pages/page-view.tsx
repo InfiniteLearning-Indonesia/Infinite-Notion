@@ -5,8 +5,9 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { LazyPageEditor } from "@/features/editor/lazy-editor";
 import type { PageEditorUser } from "@/features/editor/page-editor";
 import { requestEditorFocus } from "@/features/editor/presence-store";
-import { PageIcon } from "@/features/sidebar/page-row";
+import { useRecentStore } from "@/features/search/recent-store";
 import { consumeFreshPage, TITLE_MAX_LENGTH } from "./actions";
+import { PageCover, PageHeaderControls } from "./page-header";
 import { usePageTree } from "./queries";
 import { pageStrings } from "./strings";
 import type { Page } from "./types";
@@ -15,8 +16,9 @@ import { usePageActions } from "./use-page-actions";
 // Kolom isi selebar --content-max-width, ditambah gutter samping. Gutter lebih lebar di layar
 // sedang ke atas, karena di sanalah pegangan blok editor muncul. Lebar maksimum dihitung
 // termasuk gutter supaya di layar sempit kolomnya tidak melebihi layar.
-const frame =
-  "mx-auto flex w-full max-w-[calc(var(--content-max-width)+3rem)] flex-col px-6 pt-16 pb-24 md:max-w-[calc(var(--content-max-width)+7rem)] md:px-14";
+const column =
+  "mx-auto flex w-full max-w-[calc(var(--content-max-width)+3rem)] flex-col px-6 md:max-w-[calc(var(--content-max-width)+7rem)] md:px-14";
+const frame = `${column} pt-16 pb-24`;
 
 /**
  * Judul halaman yang bisa diedit. Ketikan langsung terlihat di sidebar dan breadcrumb;
@@ -77,8 +79,17 @@ function PageMissing() {
   );
 }
 
-/** Isi route `/p/$pageId`: judul yang bisa diedit, lalu editor isi dokumen. */
-export function PageView({ pageId, user }: { pageId: string; user: PageEditorUser }) {
+/** Isi route `/p/$pageId`: cover, ikon, judul yang bisa diedit, lalu editor isi dokumen. */
+export function PageView({
+  pageId,
+  user,
+  maxUploadBytes,
+}: {
+  pageId: string;
+  user: PageEditorUser;
+  /** Ukuran terbesar satu unggahan, dalam byte (dari `/api/me`). */
+  maxUploadBytes: number;
+}) {
   const { data: tree, isPending, isError, refetch } = usePageTree();
   const page = tree?.byId.get(pageId);
   const title = page ? page.title || pageStrings.untitled : null;
@@ -90,6 +101,12 @@ export function PageView({ pageId, user }: { pageId: string; user: PageEditorUse
       document.title = commonStrings.appName;
     };
   }, [title]);
+
+  // Dicatat sebagai "terakhir dibuka" untuk palet pencarian, begitu halamannya terbukti ada.
+  const exists = Boolean(page);
+  useEffect(() => {
+    if (exists) useRecentStore.getState().visit(pageId);
+  }, [exists, pageId]);
 
   if (isPending) {
     return (
@@ -114,10 +131,16 @@ export function PageView({ pageId, user }: { pageId: string; user: PageEditorUse
   if (!page) return <PageMissing />;
 
   return (
-    <article className={`${frame} gap-3`}>
-      {page.icon ? <PageIcon page={page} className="w-auto text-left text-5xl" /> : null}
-      <PageTitle page={page} />
-      <LazyPageEditor pageId={page.id} user={user} />
+    <article className="flex flex-col">
+      <PageCover page={page} maxUploadBytes={maxUploadBytes} />
+      <div className={`${column} gap-3 pb-24 ${page.coverUrl ? "pt-6" : "pt-12"}`}>
+        {/* Tombol tambah ikon dan cover muncul saat area kepala ini di-hover atau difokus. */}
+        <div className="group/header flex flex-col gap-1">
+          <PageHeaderControls page={page} maxUploadBytes={maxUploadBytes} />
+          <PageTitle page={page} />
+        </div>
+        <LazyPageEditor pageId={page.id} user={user} maxUploadBytes={maxUploadBytes} />
+      </div>
     </article>
   );
 }

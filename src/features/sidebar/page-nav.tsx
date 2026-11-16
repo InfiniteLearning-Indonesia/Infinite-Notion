@@ -15,6 +15,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { sortFavorites } from "@/features/pages/actions";
 import { type DropProjection, type DropZone, projectDrop } from "@/features/pages/drop";
+import { keyboardMoveTarget } from "@/features/pages/keyboard-move";
 import { favoritesQueryOptions, usePageTree } from "@/features/pages/queries";
 import { pageStrings } from "@/features/pages/strings";
 import { ancestorsOf, flattenTree, type PageTree, type TreeRow } from "@/features/pages/tree";
@@ -89,6 +90,8 @@ export function PageNav() {
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   const [indicator, setIndicator] = useState<Indicator | null>(null);
+  /** Dibacakan pembaca layar setelah halaman dipindah lewat keyboard. */
+  const [announcement, setAnnouncement] = useState("");
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -112,9 +115,48 @@ export function PageNav() {
     overscan: 12,
   });
 
+  // Nilai terbaru untuk dibaca dari handler yang identitasnya sengaja dibuat stabil.
+  const navState = useRef({ rows, tree });
+  navState.current = { rows, tree };
+
+  /** Memfokus tautan sebuah baris; menunggu dulu jika barisnya baru akan dirender. */
+  const focusRow = useCallback((key: string, attempt = 0) => {
+    const link = listRef.current?.querySelector<HTMLElement>(
+      `[data-nav-key="${CSS.escape(key)}"] a[href]`,
+    );
+    if (link) link.focus({ preventScroll: true });
+    else if (attempt < 5) requestAnimationFrame(() => focusRow(key, attempt + 1));
+  }, []);
+
   const handlers = useMemo<RowHandlers>(() => {
     const store = useTreeStore.getState();
     return {
+      duplicate: actions.duplicate,
+      focusNeighbor: (id, section, delta) => {
+        const current = navState.current.rows;
+        const key = section === "favorites" ? `favorite:${id}` : id;
+        let index = current.findIndex((row) => row.key === key);
+        if (index < 0) return;
+        // Lewati judul bagian dan catatan; berhenti di ujung daftar.
+        do index += delta;
+        while (current[index] && current[index]?.kind !== "page");
+        const target = current[index];
+        if (!target) return;
+        virtualizer.scrollToIndex(index, { align: "auto" });
+        focusRow(target.key);
+      },
+      moveByKeyboard: (id, direction) => {
+        const currentTree = navState.current.tree;
+        if (!currentTree) return;
+        const target = keyboardMoveTarget(currentTree, id, direction);
+        if (!target) return;
+        actions.move(id, target);
+        if (target.parentId) store.expand(target.parentId);
+        setPendingScrollId(id);
+        setAnnouncement(pageStrings.moved(currentTree.byId.get(id)?.title || pageStrings.untitled));
+        // Barisnya berpindah tempat di DOM dan kehilangan fokus; kembalikan ke baris itu.
+        requestAnimationFrame(() => focusRow(id));
+      },
       toggle: store.toggle,
       expand: store.expand,
       collapse: store.collapse,
@@ -125,7 +167,7 @@ export function PageNav() {
       setFavorite: actions.setFavorite,
       trash: actions.trash,
     };
-  }, [actions]);
+  }, [actions, virtualizer, focusRow]);
 
   // Saat halaman dibuka (klik, alamat langsung, atau baru dibuat), pastikan barisnya
   // terlihat: buka semua leluhurnya, lalu gulir ke sana. Hanya sekali per halaman, supaya
@@ -338,6 +380,7 @@ export function PageNav() {
             return (
               <div
                 key={item.key}
+                data-nav-key={row.key}
                 className="absolute inset-x-0 top-0"
                 style={{ height: NAV_ROW_SIZE, transform: `translateY(${item.start}px)` }}
               >
@@ -391,6 +434,10 @@ export function PageNav() {
             />
           ) : null}
         </div>
+      </div>
+
+      <div aria-live="polite" className="sr-only">
+        {announcement}
       </div>
 
       <DragOverlay dropAnimation={null}>

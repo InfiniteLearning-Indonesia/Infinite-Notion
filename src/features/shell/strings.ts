@@ -1,8 +1,10 @@
+import { comboText, GLOBAL_SHORTCUTS } from "@/features/shortcuts/shortcuts";
+
 export const shellStrings = {
   sidebarLabel: "Navigasi",
   collapseSidebar: "Tutup sidebar",
   expandSidebar: "Buka sidebar",
-  sidebarShortcut: "Ctrl+\\",
+  sidebarShortcut: comboText(GLOBAL_SHORTCUTS.toggleSidebar),
   resizeSidebar: "Ubah lebar sidebar",
   home: "Beranda",
   pagesNavLabel: "Menu",

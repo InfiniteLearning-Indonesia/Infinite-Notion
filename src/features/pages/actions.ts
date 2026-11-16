@@ -14,7 +14,7 @@ import {
   setTrash,
   upsertPages,
 } from "./cache";
-import { positionAtEnd } from "./position";
+import { positionAtEnd, positionBetween } from "./position";
 import { favoritesQueryKey, pagesQueryKey, trashQueryKey } from "./queries";
 import { pageStrings } from "./strings";
 import { buildTree, comparePages, subtreeIds } from "./tree";
@@ -269,6 +269,108 @@ export function renamePage(
       setTimeout(() => sendTitle(queryClient, id), TITLE_DEBOUNCE_MS),
     );
   }
+}
+
+export type PageMetaPatch = { icon?: string | null; coverUrl?: string | null };
+
+/** Mengubah ikon atau cover. Sama seperti aksi lain: tampil dulu, dibatalkan jika server menolak. */
+export function updatePageMeta(queryClient: QueryClient, id: string, patch: PageMetaPatch): void {
+  const page = getPage(queryClient, id);
+  if (!page) return;
+
+  const next: PageMetaPatch = {};
+  const previous: PageMetaPatch = {};
+  if (patch.icon !== undefined && patch.icon !== page.icon) {
+    next.icon = patch.icon;
+    previous.icon = page.icon;
+  }
+  if (patch.coverUrl !== undefined && patch.coverUrl !== page.coverUrl) {
+    next.coverUrl = patch.coverUrl;
+    previous.coverUrl = page.coverUrl;
+  }
+  if (Object.keys(next).length === 0) return;
+
+  begin(queryClient);
+  patchPage(queryClient, id, next);
+  const version = touch(id);
+
+  void enqueue(id, async () => {
+    const result = await attempt(() =>
+      api.PATCH("/api/pages/{id}", { params: { path: { id } }, body: next }),
+    );
+    if (result.error) {
+      if (localVersions.get(id) === version) patchPage(queryClient, id, previous);
+      toast.error(failureMessage(result.error, pageStrings.errors.update));
+      return;
+    }
+    settleOwn(queryClient, result.data, version);
+  }).finally(() => end(queryClient));
+}
+
+/** Judul halaman hasil duplikat; harus sama dengan `duplicateTitle` di backend. */
+export function duplicateTitle(title: string): string {
+  const base = title.trim() || pageStrings.untitled;
+  const suffix = pageStrings.duplicateSuffix;
+  return `${base.slice(0, TITLE_MAX_LENGTH - suffix.length)}${suffix}`;
+}
+
+/**
+ * Menduplikat halaman beserta isi dan halaman di dalamnya. Baris duplikatnya langsung muncul
+ * tepat di bawah halaman asal; isi dan turunannya menyusul dari server, karena hanya server
+ * yang bisa menyalin isi dokumen. `done` selesai dengan `false` jika server menolak.
+ */
+export function duplicatePage(
+  queryClient: QueryClient,
+  sourceId: string,
+  userId: string,
+): { page: Page; done: Promise<boolean> } | null {
+  const pages = getPages(queryClient);
+  const source = pages?.find((page) => page.id === sourceId);
+  if (!pages || !source) return null;
+
+  const siblings = pages.filter((page) => page.parentId === source.parentId).sort(comparePages);
+  const next = siblings[siblings.findIndex((page) => page.id === sourceId) + 1];
+  const now = new Date().toISOString();
+  const page: Page = {
+    ...source,
+    id: uuidv7(),
+    title: duplicateTitle(source.title),
+    position: positionBetween(source.position, next?.position ?? null),
+    createdBy: userId,
+    updatedBy: userId,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  begin(queryClient);
+  setPages(queryClient, (current) => [...current, page]);
+  const version = touch(page.id);
+
+  const done = enqueue(page.id, async () => {
+    const result = await attempt(() =>
+      api.POST("/api/pages/{id}/duplicate", {
+        params: { path: { id: sourceId } },
+        body: { id: page.id, position: page.position },
+      }),
+    );
+    if (result.error) {
+      touch(page.id);
+      dropTitleTimer(queryClient, page.id);
+      removePages(queryClient, [page.id]);
+      toast.error(
+        result.error.code === "PAGE_TREE_TOO_LARGE"
+          ? pageStrings.errors.duplicateTooLarge
+          : failureMessage(result.error, pageStrings.errors.duplicate),
+      );
+      return false;
+    }
+    const [root, ...descendants] = result.data.pages;
+    if (root) settleOwn(queryClient, root, version);
+    upsertPages(queryClient, descendants, { force: true });
+    return true;
+  }, [sourceId]).finally(() => end(queryClient));
+
+  return { page, done };
 }
 
 export type MoveTarget = { parentId: string | null; position: string };

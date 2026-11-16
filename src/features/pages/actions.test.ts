@@ -2,6 +2,8 @@ import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createPage,
+  duplicatePage,
+  duplicateTitle,
   flushPageActions,
   movePage,
   renamePage,
@@ -9,7 +11,9 @@ import {
   restorePage,
   setFavorite,
   TITLE_DEBOUNCE_MS,
+  TITLE_MAX_LENGTH,
   trashPage,
+  updatePageMeta,
 } from "./actions";
 import { getFavorites, getPage, getPages } from "./cache";
 import { favoritesQueryKey, pagesQueryKey } from "./queries";
@@ -406,5 +410,142 @@ describe("setFavorite", () => {
 
     expect(getFavorites(queryClient)).toEqual([]);
     expect(toast.error).toHaveBeenCalledWith(pageStrings.errors.favorite);
+  });
+});
+
+describe("updatePageMeta", () => {
+  it("ikon dan cover langsung berubah di cache, lalu hanya yang berubah yang dikirim", async () => {
+    seed([makePage("a", { icon: "📌" })]);
+    updatePageMeta(queryClient, "a", { icon: "🚀", coverUrl: "/api/files/x" });
+
+    expect(getPage(queryClient, "a")).toMatchObject({ icon: "🚀", coverUrl: "/api/files/x" });
+    await flushPageActions();
+    expect(calls).toEqual([
+      { key: "PATCH /api/pages/:id a", body: { icon: "🚀", coverUrl: "/api/files/x" } },
+    ]);
+    expect(getPage(queryClient, "a")?.updatedAt).toBe(SERVER_TIME);
+  });
+
+  it("nilai yang sama dengan sekarang tidak dikirim", async () => {
+    seed([makePage("a", { icon: "📌" })]);
+    updatePageMeta(queryClient, "a", { icon: "📌", coverUrl: null });
+    await flushPageActions();
+    expect(calls).toEqual([]);
+  });
+
+  it("ikon bisa dihapus", async () => {
+    seed([makePage("a", { icon: "📌" })]);
+    updatePageMeta(queryClient, "a", { icon: null });
+    expect(getPage(queryClient, "a")?.icon).toBeNull();
+    await flushPageActions();
+    expect(calls[0]?.body).toEqual({ icon: null });
+  });
+
+  it("jika gagal, nilai lama dikembalikan dan user diberi tahu", async () => {
+    seed([makePage("a", { icon: "📌", coverUrl: null })]);
+    handlers.set("PATCH /api/pages/:id", () => fail(500, "INTERNAL_ERROR"));
+    updatePageMeta(queryClient, "a", { icon: "🚀", coverUrl: "/api/files/x" });
+    await flushPageActions();
+
+    expect(getPage(queryClient, "a")).toMatchObject({ icon: "📌", coverUrl: null });
+    expect(toast.error).toHaveBeenCalledWith(pageStrings.errors.update);
+  });
+
+  it("kegagalan perubahan lama tidak membatalkan perubahan yang lebih baru", async () => {
+    seed([makePage("a", { icon: null })]);
+    const first = deferred<Response>();
+    handlers.set("PATCH /api/pages/:id", () => first.promise);
+    updatePageMeta(queryClient, "a", { icon: "🚀" });
+    await vi.advanceTimersByTimeAsync(0);
+
+    handlers.set("PATCH /api/pages/:id", (call) => serverPage("a", call.body as Partial<Page>));
+    updatePageMeta(queryClient, "a", { icon: "🌱" });
+    first.resolve(fail(500, "INTERNAL_ERROR"));
+    await flushPageActions();
+
+    expect(getPage(queryClient, "a")?.icon).toBe("🌱");
+  });
+});
+
+describe("duplicatePage", () => {
+  const duplicated =
+    (extra: Page[] = []): Handler =>
+    (call) => {
+      const sourceId = call.key.split(" ")[2] as string;
+      const source = getPage(queryClient, sourceId) as Page;
+      const root: Page = {
+        ...source,
+        id: call.body?.id as string,
+        title: duplicateTitle(source.title),
+        position: call.body?.position as string,
+        updatedAt: SERVER_TIME,
+      };
+      return Response.json({ pages: [root, ...extra] }, { status: 201 });
+    };
+
+  it("baris duplikat langsung muncul tepat di bawah halaman asal", () => {
+    handlers.set("POST /api/pages/:id/duplicate", duplicated());
+    const [a, b] = pagesFrom("a\nb") as [Page, Page];
+    seed([{ ...a, title: "Notulen", icon: "📝" }, b]);
+
+    const result = duplicatePage(queryClient, "a", "u");
+    const copy = getPage(queryClient, result?.page.id ?? "");
+
+    expect(copy).toMatchObject({ title: "Notulen (salinan)", icon: "📝", parentId: null });
+    expect(copy && copy.position > a.position && copy.position < b.position).toBe(true);
+  });
+
+  it("mengirim ID dan posisi buatan client, lalu memasukkan halaman di dalamnya dari server", async () => {
+    const child = makePage("anak-salinan", { parentId: "nanti", title: "Anak" });
+    handlers.set("POST /api/pages/:id/duplicate", (call) =>
+      duplicated([{ ...child, parentId: call.body?.id as string }])(call),
+    );
+    seed(pagesFrom("a\n  anak"));
+
+    const result = duplicatePage(queryClient, "a", "u");
+    expect(await result?.done).toBe(true);
+
+    expect(calls[0]).toMatchObject({
+      key: "POST /api/pages/:id/duplicate a",
+      body: { id: result?.page.id, position: result?.page.position },
+    });
+    expect(getPage(queryClient, "anak-salinan")?.parentId).toBe(result?.page.id);
+    expect(getPage(queryClient, result?.page.id ?? "")?.updatedAt).toBe(SERVER_TIME);
+  });
+
+  it("jika server menolak, baris duplikat dicabut lagi dan user diberi tahu", async () => {
+    handlers.set("POST /api/pages/:id/duplicate", () => fail(500, "INTERNAL_ERROR"));
+    seed(pagesFrom("a"));
+    const result = duplicatePage(queryClient, "a", "u");
+    expect(await result?.done).toBe(false);
+
+    expect(idsOf()).toEqual(["a"]);
+    expect(toast.error).toHaveBeenCalledWith(pageStrings.errors.duplicate);
+  });
+
+  it("halaman yang isinya terlalu banyak diberi pesan sendiri", async () => {
+    handlers.set("POST /api/pages/:id/duplicate", () => fail(409, "PAGE_TREE_TOO_LARGE"));
+    seed(pagesFrom("a"));
+    await duplicatePage(queryClient, "a", "u")?.done;
+    expect(toast.error).toHaveBeenCalledWith(pageStrings.errors.duplicateTooLarge);
+  });
+
+  it("halaman yang tidak ada di cache tidak diduplikat", () => {
+    seed([]);
+    expect(duplicatePage(queryClient, "tidak-ada", "u")).toBeNull();
+    expect(calls).toEqual([]);
+  });
+});
+
+describe("duplicateTitle", () => {
+  it("menambahkan akhiran; halaman tanpa judul memakai nama bawaan", () => {
+    expect(duplicateTitle("Notulen")).toBe("Notulen (salinan)");
+    expect(duplicateTitle("  ")).toBe(`${pageStrings.untitled} (salinan)`);
+  });
+
+  it("tetap dalam batas panjang judul", () => {
+    const title = duplicateTitle("j".repeat(TITLE_MAX_LENGTH));
+    expect(title).toHaveLength(TITLE_MAX_LENGTH);
+    expect(title.endsWith(" (salinan)")).toBe(true);
   });
 });
