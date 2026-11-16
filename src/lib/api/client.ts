@@ -28,8 +28,12 @@ api.use({
   },
   onResponse({ request, response }) {
     // 401 dari /api/me adalah cara normal mengetahui "belum masuk"; guard route yang menanganinya.
-    const isSessionProbe = new URL(request.url).pathname === "/api/me";
-    if (response.status === 401 && !isSessionProbe) unauthorizedHandler?.();
+    // Link view (/api/share/...) dipakai orang tanpa akun: 401 di sana berarti "masukkan
+    // password", bukan sesi habis.
+    const path = new URL(request.url).pathname;
+    const isSessionProbe = path === "/api/me";
+    const isShareLink = path.startsWith("/api/share/");
+    if (response.status === 401 && !isSessionProbe && !isShareLink) unauthorizedHandler?.();
     return undefined;
   },
 });

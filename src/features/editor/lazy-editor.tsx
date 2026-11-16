@@ -19,7 +19,7 @@ export function preloadEditor(): void {
 type BoundaryState = { failed: boolean };
 
 /** Chunk editor gagal diunduh (koneksi putus saat pertama membuka): tawarkan coba lagi. */
-class EditorBoundary extends Component<{ children: ReactNode }, BoundaryState> {
+export class EditorBoundary extends Component<{ children: ReactNode }, BoundaryState> {
   override state: BoundaryState = { failed: false };
 
   static getDerivedStateFromError(): BoundaryState {

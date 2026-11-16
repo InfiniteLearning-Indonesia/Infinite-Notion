@@ -62,7 +62,7 @@ export function AppShell({ me }: { me: Me }) {
         )}
 
         <div className={cn("flex min-h-dvh flex-col", !collapsed && "md:pl-(--sidebar-width)")}>
-          <Topbar workspaceName={me.workspace.name} />
+          <Topbar workspaceName={me.workspace.name} canShare={me.role === "owner"} />
           <main className="flex flex-1 flex-col">
             <Outlet />
           </main>

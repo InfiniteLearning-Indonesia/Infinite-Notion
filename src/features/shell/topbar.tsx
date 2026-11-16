@@ -1,13 +1,23 @@
+import { useParams } from "@tanstack/react-router";
 import { PanelLeftOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { EditorStatus } from "@/features/editor/editor-status";
 import { Breadcrumbs } from "@/features/pages/breadcrumbs";
+import { ShareButton } from "@/features/share/share-dialog";
 import { useSidebarStore } from "./sidebar-store";
 import { shellStrings } from "./strings";
 
-export function Topbar({ workspaceName }: { workspaceName: string }) {
+export function Topbar({
+  workspaceName,
+  canShare,
+}: {
+  workspaceName: string;
+  /** Pemilik workspace boleh membuat link view untuk halaman yang dibuka. */
+  canShare: boolean;
+}) {
   const collapsed = useSidebarStore((state) => state.collapsed);
+  const pageId = useParams({ strict: false, select: (params) => params.pageId });
   const setCollapsed = useSidebarStore((state) => state.setCollapsed);
 
   return (
@@ -35,6 +45,7 @@ export function Topbar({ workspaceName }: { workspaceName: string }) {
       ) : null}
       <Breadcrumbs workspaceName={workspaceName} />
       <EditorStatus />
+      {canShare && pageId ? <ShareButton key={pageId} pageId={pageId} /> : null}
     </header>
   );
 }

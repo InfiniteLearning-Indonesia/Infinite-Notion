@@ -54,6 +54,17 @@ export async function resetPages(page: Page): Promise<void> {
   expect(response.status(), "reset halaman harus berhasil").toBe(200);
 }
 
+/**
+ * Mengosongkan hitungan percobaan password link view. Semua browser e2e datang dari alamat
+ * yang sama, jadi tanpa ini batas percobaan per alamat cepat habis.
+ */
+export async function resetShareLimits(page: Page): Promise<void> {
+  const response = await page.request.post(`${E2E_API_URL}/api/test/share/reset-limits`, {
+    data: {},
+  });
+  expect(response.status(), "reset batas link view harus berhasil").toBe(200);
+}
+
 /** Mengisi `count` halaman di akar sekaligus, berjudul "<prefix> 0001" dan seterusnya. */
 export async function seedPages(page: Page, count: number, titlePrefix: string): Promise<void> {
   const response = await page.request.post(`${E2E_API_URL}/api/test/pages/seed`, {

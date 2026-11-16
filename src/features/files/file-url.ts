@@ -18,3 +18,17 @@ export function isUploadedFileUrl(url: string): boolean {
 export function resolveFileUrl(url: string, apiUrl: string = env.apiUrl): string {
   return isUploadedFileUrl(url) ? `${apiUrl}${url}` : url;
 }
+
+/**
+ * Alamat berkas untuk tampilan link view: berkas unggahan dibuka lewat jalur link
+ * (`/api/share/<token>/files/<id>`), yang memakai cookie akses link, bukan sesi.
+ */
+export function resolveSharedFileUrl(
+  url: string,
+  shareToken: string,
+  apiUrl: string = env.apiUrl,
+): string {
+  if (!isUploadedFileUrl(url)) return url;
+  const fileId = url.slice("/api/files/".length);
+  return `${apiUrl}/api/share/${encodeURIComponent(shareToken)}/files/${fileId}`;
+}

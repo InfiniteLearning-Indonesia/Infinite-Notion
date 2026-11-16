@@ -49,6 +49,9 @@ src/
     files/           upload (XMLHttpRequest dengan kemajuan), upload-with-progress (toast),
                      file-url (alamat relatif berkas → alamat API)
     shortcuts/       daftar shortcut global, use-global-shortcuts, shortcuts-dialog
+    share/           link view: share-dialog (tombol Bagikan untuk owner), share-page (route
+                     publik /s/$token), share-viewer (BlockNote baca-saja, chunk terpisah),
+                     share-session (Yjs tanpa IndexedDB dan tanpa presence), access-time
     sidebar/         page-nav (daftar tervirtualisasi + drag-and-drop), page-row
     editor/          session (Y.Doc + IndexedDB + Hocuspocus), page-editor (BlockNote, chunk
                      terpisah), lazy-editor, editor-status (status simpan + avatar di topbar),
@@ -118,6 +121,16 @@ scripts/             check-brand.ts
 - **Cover** hanya menerima gambar raster; tipenya ditentukan server dari isi berkas.
 - **Dialog tingkat aplikasi** (pencarian, pintasan) dibuka lewat `useOverlayStore` dan mengembalikan fokus ke elemen semula saat ditutup (`overlayReturnFocus`).
 
+## Link view
+
+- **Route publik `/s/$token`** (`routes/s.$token.tsx`) berada di luar layout `_app`: tanpa sesi, sidebar, dan topbar aplikasi. Respons 401 dari `/api/share/*` berarti "masukkan password", jadi tidak memicu pengalihan ke halaman masuk (`lib/api/client.ts`).
+- **Keadaan link** dari query `["share-view", token]`: `open` (isi dan masa akses), `locked` (form password), atau `missing` (dicabut/dibuat ulang/halaman dihapus). Pemeriksaan ulang yang gagal karena jaringan tidak menutup halaman yang sedang dibaca.
+- **Isi dibaca live dan baca-saja**: Y.Doc tanpa salinan IndexedDB dan tanpa awareness (`awareness: null`), BlockNote `editable={false}` tanpa menu. Saat server menutup dokumen (akses berakhir) provider memancarkan `close`, dan halaman memeriksa ulang keadaan link, sehingga beralih ke form password atau "Link tidak tersedia" tanpa dimuat ulang. Hal yang sama terjadi saat masa 7 hari habis (timer).
+- **Sisa akses** ditulis per tanggal kalender perangkat (`access-time.ts`): "berakhir dalam N hari", lalu "berakhir hari ini".
+- **Berkas di halaman yang dibagikan** dibuka lewat `resolveSharedFileUrl` (`/api/share/<token>/files/<id>`). Tautan ke halaman lain aplikasi tidak bisa dibuka dari link view; tautan ke situs lain dibuka di tab baru tanpa Referer.
+- **Tombol "Bagikan"** di topbar hanya untuk owner (`me.role === "owner"`); halaman yang sedang dibagikan ditandai titik ungu dan teks "Dibagikan".
+- `index.html` sudah memuat `<meta name="robots" content="noindex, nofollow">` untuk seluruh aplikasi; halaman link view menambahkan `referrer: no-referrer`.
+
 ## Tema
 
 `features/theme/theme.ts` menyimpan pilihan sebagai string polos di localStorage `infinite-notion:theme`. Skrip kecil di `index.html` membaca kunci yang sama sebelum React dimuat supaya tidak ada kedipan tema; jika kunci atau formatnya diubah, ubah keduanya.
@@ -128,6 +141,7 @@ scripts/             check-brand.ts
 
 - `e2e/pages.spec.ts` dan `e2e/editor.spec.ts` berbagi satu workspace dan mengosongkan halamannya di awal tiap test (`resetPages`). Test di tiap file berjalan bergantian, dan proyek `editor` menunggu proyek `halaman` selesai (lihat `playwright.config.ts`). Test baru yang membuat halaman ditaruh di salah satu dari dua file itu. Saat mengulang test (`--repeat-each`), tambahkan `--workers=1`; tanpa itu pengulangan berjalan paralel dan saling menghapus halaman.
 - `e2e/polish.spec.ts` (Fase 4A: pencarian, berkas, ikon, cover, duplikat, shortcut, aksesibilitas, performa) juga berbagi workspace itu; proyek `polish` menunggu proyek `editor`.
+- `e2e/share.spec.ts` (Fase 4B: link view) juga berbagi workspace itu; proyek `share` menunggu proyek `polish`. Server e2e memakai `OWNER_EMAILS=pemilik-e2e@contoh.id` (`E2E_OWNER_EMAIL`), jadi hanya akun itu yang owner. Semua browser e2e datang dari alamat yang sama, jadi hitungan percobaan password dikosongkan di awal tiap test (`resetShareLimits`).
 - **Mengukur performa harus di atas build produksi:** PowerShell `$env:E2E_PREVIEW = "1"; bun run e2e`. Batas waktu frame dan pindah halaman hanya ditegakkan di mode itu; di dev server angkanya hanya dicatat, karena React mode dev dan transformasi Vite membuatnya melompat-lompat tergantung beban mesin.
 - Server e2e memakai cache Vite sendiri (`node_modules/.vite-e2e`, lewat `VITE_CACHE_DIR`) dan server backend e2e menyimpan berkas di folder temp dengan batas unggahan 1 MB.
 - **Aksesibilitas** diperiksa otomatis dengan axe (WCAG 2.1 AA) di beranda, halaman dengan editor, palet pencarian, dialog pintasan, dan pemilih ikon, di tema terang dan gelap.
@@ -147,6 +161,7 @@ Backend mengekspor `openapi.json` (`bun run openapi:export` di repo backend). Se
 - **`better-auth` dikunci di versi yang sama dengan backend.** Naikkan keduanya bersamaan.
 - **Biome dikunci di 2.6.5.** Windows (Smart App Control) di mesin dev memblokir `biome.exe` rilis yang masih terlalu baru. Naikkan versi hanya setelah `bunx biome --version` terbukti jalan.
 - **`api:generate` berjalan lewat `bunx openapi-typescript@7.13.0`, di luar dependency project.** `openapi-typescript` belum mendukung TypeScript 7 yang dipakai project ini; lewat `bunx` ia memakai TypeScript 5 miliknya sendiri. Versi `openapi-typescript` dikunci di script; versi TypeScript 5-nya tidak (bunx hanya menerima satu paket).
+- **Warna `--destructive` (tema terang) sedikit lebih gelap dari bawaan shadcn** (`oklch(0.53 0.22 27.325)`) supaya tombol "destructive" berkontras 4.5:1.
 - **Warna `--muted-foreground` sedikit lebih gelap dari bawaan shadcn** (`oklch(0.54 0 0)`, bukan 0.556) supaya teks sekunder tetap berkontras 4.5:1 di atas latar hover dan item terpilih.
 - **Pindah halaman didominasi pembuatan editor BlockNote** (kerja CPU sinkron, sekitar 30–100 ms tergantung beban mesin). Memarkir dokumen halaman yang ditinggalkan di memori sudah dicoba dan tidak mempercepat apa pun.
 - **`node_modules` memakai tata letak terisolasi** (`linker = "isolated"` di `bunfig.toml`), seperti pnpm. Jangan diganti ke `hoisted`: `lib0` 0.2.x akan tersalin ke enam paket Yjs dan masuk bundle editor berkali-kali. Di Windows tata letak ini membuat path yang panjang (terpanjang sekitar 232 dari batas 260 karakter di lokasi sekarang); jika folder project dipindah ke path yang lebih panjang, `bun install` bisa gagal dengan `ENAMETOOLONG`.

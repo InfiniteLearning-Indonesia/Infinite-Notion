@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as STokenRouteImport } from './routes/s.$token'
 import { Route as AppPPageIdRouteImport } from './routes/_app/p.$pageId'
 
 const AppRoute = AppRouteImport.update({
@@ -28,6 +29,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const STokenRoute = STokenRouteImport.update({
+  id: '/s/$token',
+  path: '/s/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppPPageIdRoute = AppPPageIdRouteImport.update({
   id: '/p/$pageId',
   path: '/p/$pageId',
@@ -37,10 +43,12 @@ const AppPPageIdRoute = AppPPageIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
+  '/s/$token': typeof STokenRoute
   '/p/$pageId': typeof AppPPageIdRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/s/$token': typeof STokenRoute
   '/': typeof AppIndexRoute
   '/p/$pageId': typeof AppPPageIdRoute
 }
@@ -48,20 +56,23 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
+  '/s/$token': typeof STokenRoute
   '/_app/': typeof AppIndexRoute
   '/_app/p/$pageId': typeof AppPPageIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/p/$pageId'
+  fullPaths: '/' | '/login' | '/s/$token' | '/p/$pageId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/login' | '/' | '/p/$pageId'
-  id: '__root__' | '/_app' | '/login' | '/_app/' | '/_app/p/$pageId'
+  to: '/login' | '/s/$token' | '/' | '/p/$pageId'
+  id:
+    '__root__' | '/_app' | '/login' | '/s/$token' | '/_app/' | '/_app/p/$pageId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
+  STokenRoute: typeof STokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -86,6 +97,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/s/$token': {
+      id: '/s/$token'
+      path: '/s/$token'
+      fullPath: '/s/$token'
+      preLoaderRoute: typeof STokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_app/p/$pageId': {
       id: '/_app/p/$pageId'
@@ -112,6 +130,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
+  STokenRoute: STokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -83,7 +83,9 @@
   --muted-foreground: oklch(0.54 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
+  /* Sedikit lebih gelap dari bawaan shadcn (0.577), supaya teks merah tetap berkontras 4.5:1
+     di atas latar merah lembut tombol "destructive". */
+  --destructive: oklch(0.53 0.22 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: var(--brand);

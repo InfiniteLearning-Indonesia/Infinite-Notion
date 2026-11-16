@@ -12,6 +12,8 @@ export const E2E_COLLAB_PORT = 3102;
 export const E2E_COLLAB_URL = `ws://localhost:${E2E_COLLAB_PORT}`;
 /** Batas unggahan di server e2e, sengaja kecil supaya penolakan berkas besar mudah diuji. */
 export const E2E_MAX_UPLOAD_MB = 1;
+/** Satu-satunya owner workspace di e2e (yang boleh membuat link view). */
+export const E2E_OWNER_EMAIL = "pemilik-e2e@contoh.id";
 
 // E2E_PREVIEW=1 menjalankan test di atas hasil build produksi, bukan dev server. Dipakai
 // untuk mengukur performa: build dev React jauh lebih lambat dan angkanya menyesatkan.
@@ -36,7 +38,7 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      testIgnore: [/pages\.spec\.ts/, /editor\.spec\.ts/, /polish\.spec\.ts/],
+      testIgnore: [/pages\.spec\.ts/, /editor\.spec\.ts/, /polish\.spec\.ts/, /share\.spec\.ts/],
       use: { ...devices["Desktop Chrome"] },
     },
     { name: "halaman", testMatch: /pages\.spec\.ts/, use: { ...devices["Desktop Chrome"] } },
@@ -50,6 +52,12 @@ export default defineConfig({
       name: "polish",
       testMatch: /polish\.spec\.ts/,
       dependencies: ["editor"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "share",
+      testMatch: /share\.spec\.ts/,
+      dependencies: ["polish"],
       use: { ...devices["Desktop Chrome"] },
     },
   ],
@@ -71,6 +79,7 @@ export default defineConfig({
         // Berkas unggahan test tidak boleh bercampur dengan berkas dev.
         FILES_DIR: join(tmpdir(), "infinite-notion-e2e-files"),
         MAX_UPLOAD_MB: String(E2E_MAX_UPLOAD_MB),
+        OWNER_EMAILS: E2E_OWNER_EMAIL,
       },
     },
     {

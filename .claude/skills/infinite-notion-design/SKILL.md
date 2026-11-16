@@ -21,7 +21,7 @@ Brand Infinite Learning: **hitam, putih, dan ungu `#8a3dff` sebagai aksen.**
 | Tombol utama | `bg-primary text-primary-foreground` | hitam, teks putih | putih, teks hitam |
 | Latar hover / item terpilih | `bg-accent`, `bg-muted` | abu-abu sangat terang | abu-abu gelap |
 | Garis | `border-border` | abu-abu terang | putih 10% |
-| Bahaya | `text-destructive`, `bg-destructive/10` | merah | merah terang |
+| Bahaya | `text-destructive`, `bg-destructive/10` | merah (sedikit lebih gelap dari shadcn, supaya lolos kontras) | merah terang |
 | Aksen brand | `bg-brand`, `border-brand`, `ring-brand`, `outline-brand` | ungu | ungu |
 | Aksen brand lembut | `bg-brand-soft` | ungu 14% | ungu 22% |
 
