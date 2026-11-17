@@ -157,7 +157,7 @@ Backend mengekspor `openapi.json` (`bun run openapi:export` di repo backend). Se
 
 ## Hal yang perlu diketahui
 
-- **Logo masih wordmark teks.** `components/brand-logo.tsx` diganti setelah file logo ditaruh di `src/assets/brand/`.
+- **Logo** (`components/brand-logo.tsx`) memakai `src/assets/brand/logo.png` sebagai mask CSS berwarna `currentColor`: satu file untuk tema terang dan gelap. Ukurannya diatur lewat `h-*`. Cara membuat ulang `logo.png` ada di `src/assets/brand/README.md`.
 - **Komponen `dialog`, `alert-dialog`, dan `sonner` di `components/ui/` ditulis tangan** mengikuti gaya `base-nova`, karena CLI shadcn meminta konfirmasi interaktif untuk menimpa `button.tsx`. Jika nanti ditambahkan ulang lewat CLI, bandingkan hasilnya dulu.
 - **`TRASH_RETENTION_DAYS`** ada di `features/pages/strings.ts` dan di backend (`modules/pages/pages.ts`); ubah keduanya bersamaan.
 - **`y-prosemirror` dan `y-protocols` adalah peer dependency opsional `@blocknote/core`** yang wajib ada untuk kolaborasi. Tanpa keduanya build tetap lolos, tetapi editor gagal saat dibuka ("Could not resolve y-prosemirror").

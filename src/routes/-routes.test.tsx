@@ -145,7 +145,9 @@ describe("app shell", () => {
     expect(await screen.findByRole("heading", { name: "Selamat datang, Alya" })).toBeVisible();
 
     const sidebar = screen.getByRole("complementary", { name: shellStrings.sidebarLabel });
-    expect(sidebar).toHaveTextContent(commonStrings.appName);
+    expect(
+      within(sidebar).getByRole("img", { name: commonStrings.brandLogoLabel }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: shellStrings.home })).toHaveAttribute("href", "/");
     expect(
       screen.getByRole("button", { name: new RegExp(`^${shellStrings.userMenu}`) }),
