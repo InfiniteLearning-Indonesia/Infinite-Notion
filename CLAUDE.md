@@ -42,8 +42,9 @@ src/
                      overlay-store (dialog tingkat aplikasi: pencarian, pintasan)
     pages/           data dan aksi halaman: queries, cache, actions (optimistic), events (SSE),
                      tree, position, drop (proyeksi drag-and-drop), keyboard-move, tree-store,
-                     page-view, page-header (ikon dan cover), icon-picker, emoji-data,
-                     breadcrumbs, trash-dialog
+                     favorite-order (urutan favorit), page-view, page-header (ikon dan cover),
+                     icon-picker, emoji-data, cover-picker, cover-link (tautan cover),
+                     cover-image, breadcrumbs, trash-dialog
     search/          palet pencarian Ctrl+K (search-dialog, chunk terpisah lewat search-host),
                      local-search (cocok judul di perangkat), recent-store (terakhir dibuka)
     files/           upload (XMLHttpRequest dengan kemajuan), upload-with-progress (toast),
@@ -65,8 +66,9 @@ src/
   assets/brand/      tempat file logo Infinite Learning
   styles/globals.css token warna, font, utilitas brand
   test/setup.ts      setup Vitest
-e2e/                 test Playwright
-scripts/             check-brand.ts
+e2e/                 test Playwright; fixtures.ts (test + penjaga CSP), helpers.ts
+scripts/             check-brand.ts, csp.ts (CSP hasil build)
+vercel.json          rewrite SPA dan header keamanan (tanpa domain)
 ```
 
 ## Konvensi
@@ -101,6 +103,7 @@ scripts/             check-brand.ts
 - **Urutan sibling** memakai fractional index (`position.ts`) dan dibandingkan per kode karakter (`comparePages`), bukan `localeCompare`.
 - **Sidebar tervirtualisasi dengan tinggi baris tetap** (`NAV_ROW_SIZE`). Drag-and-drop menghitung baris tujuan dari posisi pointer dan tinggi itu, jadi tinggi baris tidak boleh dibuat bervariasi. Aturan tempat jatuh ada di `drop.ts` (murni, punya unit test).
 - Judul di halaman memakai state sendiri supaya kursor tidak melompat, dan disimpan 400 ms setelah ketikan terakhir.
+- **Urutan favorit** (`favorite-order.ts`, `reorderFavorite`) diubah lewat seret di bagian Favorit atau Alt+↑/↓ pada barisnya. Tujuan dinyatakan sebagai "taruh sebelum favorit X", bukan indeks: sidebar hanya menampilkan favorit yang halamannya ada di tree. Baris favorit memakai ID draggable `favorite:<pageId>` dan tidak bisa dijatuhkan ke tree.
 
 ## Editor dan kolaborasi
 
@@ -122,7 +125,7 @@ scripts/             check-brand.ts
 - **Shortcut global** didefinisikan di satu tempat (`features/shortcuts/shortcuts.ts`) dan dicocokkan lewat `event.code` atau `event.key`. Jangan memakai kombinasi milik browser (Ctrl+N, Ctrl+T, Ctrl+W, Ctrl+P, dst.); ada test yang menjaganya. Shortcut baru juga dicantumkan di `shortcuts-dialog.tsx`.
 - **Berkas** diunggah sebagai body mentah ke `POST /api/files` (bukan multipart) lewat `uploadFile` di `features/files/upload.ts`, yang menolak berkas kosong atau melebihi `me.limits.maxUploadBytes` sebelum mengirim. Yang disimpan di dokumen dan di `coverUrl` adalah alamat relatif `/api/files/<id>`; `resolveFileUrl` memberinya host API saat ditampilkan. Jangan menyimpan alamat absolut.
 - **Ikon halaman** dipilih dari `emojibase-data` (nama dan kata kunci berbahasa Inggris; emojibase tidak punya data Bahasa Indonesia). Emoji di atas `MAX_EMOJI_VERSION` (15) disaring karena tampil sebagai kotak kosong di Windows. Data emoji dimuat sebagai chunk terpisah saat pemilih pertama dibuka.
-- **Cover** hanya menerima gambar raster; tipenya ditentukan server dari isi berkas.
+- **Cover** dari unggahan hanya menerima gambar raster; tipenya ditentukan server dari isi berkas. Cover juga bisa dari tautan (`cover-picker.tsx`): hanya `https:` (gambar http diblokir browser di halaman https), maksimal 2000 karakter seperti backend, dan gambarnya dimuat dulu sebelum dipasang. Semua gambar cover lewat `CoverImage`: tanpa Referer, dan tampil sebagai latar polos jika gagal dimuat.
 - **Dialog tingkat aplikasi** (pencarian, pintasan) dibuka lewat `useOverlayStore` dan mengembalikan fokus ke elemen semula saat ditutup (`overlayReturnFocus`).
 
 ## Link view
@@ -135,11 +138,19 @@ scripts/             check-brand.ts
 - **Tombol "Bagikan"** di topbar hanya untuk owner (`me.role === "owner"`); halaman yang sedang dibagikan ditandai titik ungu dan teks "Dibagikan".
 - `index.html` sudah memuat `<meta name="robots" content="noindex, nofollow">` untuk seluruh aplikasi; halaman link view menambahkan `referrer: no-referrer`.
 
+## Keamanan: CSP dan header
+
+- **CSP dipasang sebagai `<meta http-equiv>` saat build**, oleh plugin di `vite.config.ts` yang memanggil `scripts/csp.ts`. Host API dan collab diambil dari `VITE_API_URL` dan `VITE_COLLAB_URL`, karena domain tidak boleh ditulis langsung; build gagal jika keduanya kosong atau salah protokol. Dev server tidak memakai CSP (Vite butuh script inline untuk HMR).
+- Script hanya dari aplikasi sendiri ditambah hash script tema di `index.html`, dihitung otomatis saat build. **Jangan menambah script inline atau `eval`**; jika script tema diubah, hash-nya ikut berubah sendiri. `style-src` mengizinkan `'unsafe-inline'` karena sonner dan BlockNote memasang gaya saat berjalan. Gambar boleh dari situs https mana pun (cover dari tautan).
+- Header lain ada di `vercel.json`: HSTS, `nosniff`, `X-Frame-Options: DENY` (pengganti `frame-ancestors`, yang tidak berlaku lewat meta), `Referrer-Policy`, `Permissions-Policy`, dan cache panjang untuk `/assets/*`. Satu header hanya boleh ditetapkan oleh satu aturan, karena Vercel tidak menjamin urutan menang; `scripts/vercel-config.test.ts` menjaganya. Header ini tidak bisa diuji di lokal (`vite preview` tidak membaca `vercel.json`).
+
 ## Tema
 
 `features/theme/theme.ts` menyimpan pilihan sebagai string polos di localStorage `infinite-notion:theme`. Skrip kecil di `index.html` membaca kunci yang sama sebelum React dimuat supaya tidak ada kedipan tema; jika kunci atau formatnya diubah, ubah keduanya.
 
 ## Test end-to-end
+
+**Spec mengimpor `test` dan `expect` dari `./fixtures`, bukan dari `@playwright/test`.** Fixture otomatis di sana menggagalkan test jika browser melaporkan pelanggaran CSP, termasuk di konteks browser yang dibuat test sendiri. CSP hanya ada di build, jadi penjaga ini bermakna saat `E2E_PREVIEW=1`; jalankan suite di mode itu setelah menambah dependency atau memuat sumber dari luar.
 
 `bun run e2e` menyalakan dua server sendiri di port khusus: backend mode test di 3101 (`bun run start:e2e` di `../backend`, di atas database test yang dikosongkan) dan Vite di 5174. Syaratnya: repo backend ada di `../backend` dan `TEST_DATABASE_URL` terisi di `../backend/.env`. Login di test memakai `loginAs()` dari `e2e/helpers.ts`, yang memanggil endpoint login khusus test di backend. E2E belum berjalan di CI.
 
@@ -158,6 +169,7 @@ Backend mengekspor `openapi.json` (`bun run openapi:export` di repo backend). Se
 ## Hal yang perlu diketahui
 
 - **Logo** (`components/brand-logo.tsx`) memakai `src/assets/brand/logo.png` sebagai mask CSS berwarna `currentColor`: satu file untuk tema terang dan gelap. Ukurannya diatur lewat `h-*`. Cara membuat ulang `logo.png` ada di `src/assets/brand/README.md`.
+- **`buttonVariants` melewatkan hasil `cva` ke `cn()`** (definisi `cva`-nya `buttonClasses`). Tanpa itu, `<Link>` bergaya tombol `outline` kehilangan bingkainya karena `border-transparent` bawaan ikut terpasang. Pertahankan jika `button.tsx` ditambahkan ulang lewat CLI.
 - **Komponen `dialog`, `alert-dialog`, dan `sonner` di `components/ui/` ditulis tangan** mengikuti gaya `base-nova`, karena CLI shadcn meminta konfirmasi interaktif untuk menimpa `button.tsx`. Jika nanti ditambahkan ulang lewat CLI, bandingkan hasilnya dulu.
 - **`TRASH_RETENTION_DAYS`** ada di `features/pages/strings.ts` dan di backend (`modules/pages/pages.ts`); ubah keduanya bersamaan.
 - **`y-prosemirror` dan `y-protocols` adalah peer dependency opsional `@blocknote/core`** yang wajib ada untuk kolaborasi. Tanpa keduanya build tetap lolos, tetapi editor gagal saat dibuka ("Could not resolve y-prosemirror").
