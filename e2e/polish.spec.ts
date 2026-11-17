@@ -699,6 +699,16 @@ test.describe("aksesibilitas", () => {
       await expect(page.getByRole("button", { name: "rocket", exact: true })).toBeAttached();
       expect(await violations(page, '[data-slot="popover-content"]'), "pemilih ikon").toEqual([]);
       expect(await purpleTextElements(page)).toEqual([]);
+      await page.keyboard.press("Escape");
+
+      // Pemilih cover (4D.4), termasuk keadaan error tautan.
+      await titleBox(page).hover();
+      await page.getByRole("button", { name: "Tambah cover" }).click();
+      await page.getByLabel("Atau pakai tautan gambar").fill("http://contoh.id/a.png");
+      await page.getByRole("button", { name: "Pakai" }).click();
+      await expect(page.getByRole("alert")).toBeVisible();
+      expect(await violations(page, '[data-slot="popover-content"]'), "pemilih cover").toEqual([]);
+      expect(await purpleTextElements(page)).toEqual([]);
     });
   }
 
