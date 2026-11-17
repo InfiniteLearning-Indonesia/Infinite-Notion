@@ -22,13 +22,14 @@ function LinkForm({ onLink }: { onLink: (url: string) => void }) {
   const errorId = useId();
   // Jika pemilih ditutup selagi gambar masih diperiksa, hasilnya diabaikan: cover tidak
   // boleh tiba-tiba terpasang setelah user membatalkan.
+  // Disetel ulang di setiap pemasangan: StrictMode (dev) melepas lalu memasang ulang komponen.
   const mounted = useRef(true);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
       mounted.current = false;
-    },
-    [],
-  );
+    };
+  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
