@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { type Browser, expect, type Page, test } from "@playwright/test";
 import { E2E_API_URL, E2E_OWNER_EMAIL, E2E_WEB_URL } from "../playwright.config";
+import { type Browser, expect, type Page, test } from "./fixtures";
 import { createPages, loginAs, purpleTextElements, resetPages, resetShareLimits } from "./helpers";
 
 // Fase 4B: link view hanya-baca ber-password. Berbagi workspace dengan pages/editor/polish,

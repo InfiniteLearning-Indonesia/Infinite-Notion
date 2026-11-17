@@ -1,3 +1,4 @@
+import { E2E_COLLAB_PORT, E2E_WEB_URL } from "../playwright.config";
 import {
   type Browser,
   type BrowserContext,
@@ -5,8 +6,7 @@ import {
   type Page,
   test,
   type WebSocketRoute,
-} from "@playwright/test";
-import { E2E_COLLAB_PORT, E2E_WEB_URL } from "../playwright.config";
+} from "./fixtures";
 import { createPages, loginAs, purpleTextElements, resetPages } from "./helpers";
 
 // Berbagi workspace dengan pages.spec.ts dan mengosongkan halamannya, jadi dijalankan

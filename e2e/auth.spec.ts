@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
 import { E2E_API_URL } from "../playwright.config";
+import { expect, test } from "./fixtures";
 import { BRAND_RGB, loginAs, purpleTextElements, uniqueEmail } from "./helpers";
 
 test.describe("belum masuk", () => {

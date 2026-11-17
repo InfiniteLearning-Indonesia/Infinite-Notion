@@ -2,7 +2,28 @@ import { fileURLToPath, URL } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
+import { type CspSources, injectCsp } from "./scripts/csp";
+
+/**
+ * Memasang Content Security Policy sebagai meta di index.html hasil build, dengan host API
+ * dan collab dari env (lihat scripts/csp.ts). Tidak dipakai di dev server.
+ */
+function contentSecurityPolicy(): Plugin {
+  let sources: CspSources = { apiUrl: "", collabUrl: "" };
+  return {
+    name: "infinite-notion:csp",
+    apply: "build",
+    configResolved(config) {
+      sources = { apiUrl: config.env.VITE_API_URL, collabUrl: config.env.VITE_COLLAB_URL };
+    },
+    transformIndexHtml: {
+      // Setelah Vite selesai menulis tag script dan stylesheet hasil build.
+      order: "post",
+      handler: (html) => injectCsp(html, sources),
+    },
+  };
+}
 
 export default defineConfig({
   plugins: [
@@ -11,6 +32,7 @@ export default defineConfig({
     tanstackRouter({ target: "react", autoCodeSplitting: true }),
     react(),
     tailwindcss(),
+    contentSecurityPolicy(),
   ],
   resolve: {
     alias: {

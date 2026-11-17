@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { type Browser, expect, type Page, test } from "@playwright/test";
 import { E2E_OWNER_EMAIL, E2E_WEB_URL } from "../playwright.config";
+import { type Browser, expect, type Page, test } from "./fixtures";
 import { createPages, loginAs, purpleTextElements, resetPages, uniqueEmail } from "./helpers";
 
 // Fase 4C: daftar akun yang boleh masuk. Membuat halaman di workspace bersama, jadi proyeknya
