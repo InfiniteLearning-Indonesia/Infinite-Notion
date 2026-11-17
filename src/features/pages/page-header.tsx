@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { resolveFileUrl } from "@/features/files/file-url";
 import { uploadWithProgress } from "@/features/files/upload-with-progress";
+import { CoverImage } from "./cover-image";
+import { CoverPicker } from "./cover-picker";
 import { IconPicker } from "./icon-picker";
 import { pageStrings } from "./strings";
 import type { Page } from "./types";
@@ -68,19 +70,18 @@ export function PageCover({ page, maxUploadBytes }: { page: Page; maxUploadBytes
 
   return (
     <div className="group/cover relative h-[30dvh] max-h-72 min-h-36 w-full bg-muted">
-      {/* Dekoratif: isi halaman tidak bergantung pada gambar ini. */}
-      <img
-        src={resolveFileUrl(page.coverUrl)}
-        alt=""
-        data-page-cover=""
-        className="size-full object-cover"
-      />
+      <CoverImage src={resolveFileUrl(page.coverUrl)} />
       <div
-        className={`absolute right-4 bottom-3 flex items-center gap-1 group-hover/cover:opacity-100 ${revealOnHover}`}
+        className={`absolute right-4 bottom-3 flex items-center gap-1 group-hover/cover:opacity-100 has-data-popup-open:opacity-100 ${revealOnHover}`}
       >
-        <Button variant="secondary" size="sm" disabled={upload.busy} onClick={upload.choose}>
+        <CoverPicker
+          trigger={<Button variant="secondary" size="sm" disabled={upload.busy} />}
+          uploading={upload.busy}
+          onUpload={upload.choose}
+          onLink={(url) => actions.setCover(page.id, url)}
+        >
           {pageStrings.changeCover}
-        </Button>
+        </CoverPicker>
         <Button variant="secondary" size="sm" onClick={() => actions.setCover(page.id, null)}>
           {pageStrings.removeCover}
         </Button>
@@ -142,16 +143,22 @@ export function PageHeaderControls({
             </IconPicker>
           )}
           {page.coverUrl ? null : (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-muted-foreground"
-              disabled={upload.busy}
-              onClick={upload.choose}
+            <CoverPicker
+              trigger={
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-muted-foreground"
+                  disabled={upload.busy}
+                />
+              }
+              uploading={upload.busy}
+              onUpload={upload.choose}
+              onLink={(url) => actions.setCover(page.id, url)}
             >
               <ImageIcon aria-hidden="true" data-icon="inline-start" />
               {pageStrings.addCover}
-            </Button>
+            </CoverPicker>
           )}
         </div>
       )}

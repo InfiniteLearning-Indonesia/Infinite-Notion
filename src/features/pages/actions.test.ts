@@ -7,9 +7,11 @@ import {
   flushPageActions,
   movePage,
   renamePage,
+  reorderFavorite,
   resetPageActions,
   restorePage,
   setFavorite,
+  sortFavorites,
   TITLE_DEBOUNCE_MS,
   TITLE_MAX_LENGTH,
   trashPage,
@@ -410,6 +412,59 @@ describe("setFavorite", () => {
 
     expect(getFavorites(queryClient)).toEqual([]);
     expect(toast.error).toHaveBeenCalledWith(pageStrings.errors.favorite);
+  });
+});
+
+describe("reorderFavorite", () => {
+  const favorites = [
+    { pageId: "a", position: "a0" },
+    { pageId: "b", position: "a1" },
+    { pageId: "c", position: "a2" },
+  ];
+  const order = () =>
+    sortFavorites(getFavorites(queryClient) ?? []).map((favorite) => favorite.pageId);
+
+  it("urutan langsung berubah, lalu posisi barunya dikirim", async () => {
+    queryClient.setQueryData(favoritesQueryKey, favorites);
+    reorderFavorite(queryClient, "c", "a");
+    expect(order()).toEqual(["c", "a", "b"]);
+
+    reorderFavorite(queryClient, "c", null);
+    expect(order()).toEqual(["a", "b", "c"]);
+
+    await flushPageActions();
+    expect(keysOf(calls)).toEqual([
+      "PUT /api/pages/:id/favorite c",
+      "PUT /api/pages/:id/favorite c",
+    ]);
+    const sent = calls[1]?.body?.position as string;
+    expect(sent > "a1").toBe(true);
+  });
+
+  it("jika server menolak, posisi lama kembali dan toast muncul", async () => {
+    queryClient.setQueryData(favoritesQueryKey, favorites);
+    handlers.set("PUT /api/pages/:id/favorite", () => fail(500, "INTERNAL_ERROR"));
+    reorderFavorite(queryClient, "a", null);
+    expect(order()).toEqual(["b", "c", "a"]);
+
+    await flushPageActions();
+    expect(order()).toEqual(["a", "b", "c"]);
+    expect(toast.error).toHaveBeenCalledWith(pageStrings.errors.favorite);
+  });
+
+  it("bukan favorit atau tidak berpindah: tidak mengirim apa pun", async () => {
+    queryClient.setQueryData(favoritesQueryKey, favorites);
+    reorderFavorite(queryClient, "x", "a");
+    reorderFavorite(queryClient, "a", "a");
+    reorderFavorite(queryClient, "c", null);
+    await flushPageActions();
+    expect(calls).toEqual([]);
+  });
+
+  it("favorit tujuan yang sudah hilang: ditaruh paling akhir", () => {
+    queryClient.setQueryData(favoritesQueryKey, favorites);
+    reorderFavorite(queryClient, "a", "hilang");
+    expect(order()).toEqual(["b", "c", "a"]);
   });
 });
 

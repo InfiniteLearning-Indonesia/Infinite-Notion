@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
 import { E2E_API_URL, E2E_WEB_URL } from "../playwright.config";
+import { expect, type Page, test } from "./fixtures";
 import {
   apiPages,
   BRAND_RGB,
@@ -298,6 +298,53 @@ test.describe("favorit", () => {
     await page.getByRole("menuitem", { name: "Hapus dari favorit" }).click();
     await expect(favoriteRows(page)).toHaveCount(0);
     await expect(sidebar(page).getByRole("heading", { name: "Favorit" })).toHaveCount(0);
+  });
+
+  test("diurutkan dengan seret dan Alt+panah; urutan tersimpan, tree tidak berubah", async ({
+    page,
+  }) => {
+    const ids = await createPages(page, "Satu\nDua\nTiga");
+    for (const [index, title] of ["Satu", "Dua", "Tiga"].entries()) {
+      const response = await page.request.put(`${E2E_API_URL}/api/pages/${ids[title]}/favorite`, {
+        data: { position: `a${index}` },
+      });
+      expect(response.ok()).toBe(true);
+    }
+    await page.goto("/");
+    const favoriteTitles = async () =>
+      (await favoriteRows(page).allInnerTexts()).map((text) => text.trim());
+    await expect.poll(favoriteTitles).toEqual(["Satu", "Dua", "Tiga"]);
+
+    // Seret "Tiga" ke atas "Satu": garis penanda ungu muncul di antara baris favorit.
+    const from = await favoriteRows(page).filter({ hasText: "Tiga" }).boundingBox();
+    const to = await favoriteRows(page).filter({ hasText: "Satu" }).boundingBox();
+    if (!from || !to) throw new Error("baris favorit tidak terlihat");
+    await page.mouse.move(from.x + 70, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 70, from.y + from.height / 2 - 10, { steps: 4 });
+    await page.mouse.move(from.x + 70, to.y + 3, { steps: 12 });
+    const line = page.locator('[data-drop-indicator="line"]');
+    await expect(line).toBeVisible();
+    await expect(line).toHaveCSS("background-color", BRAND_RGB);
+    await page.mouse.up();
+    await expect(page.locator("[data-drop-indicator]")).toHaveCount(0);
+    await expect.poll(favoriteTitles).toEqual(["Tiga", "Satu", "Dua"]);
+
+    // Alt+panah bawah memindah satu langkah dan fokus tetap di baris itu.
+    const tiga = favoriteRows(page).filter({ hasText: "Tiga" }).getByRole("link");
+    await tiga.focus();
+    await page.keyboard.press("Alt+ArrowDown");
+    await expect.poll(favoriteTitles).toEqual(["Satu", "Tiga", "Dua"]);
+    await expect(favoriteRows(page).filter({ hasText: "Tiga" }).getByRole("link")).toBeFocused();
+
+    // Di ujung atas, Alt+panah atas tidak melakukan apa pun.
+    await favoriteRows(page).filter({ hasText: "Satu" }).getByRole("link").focus();
+    await page.keyboard.press("Alt+ArrowUp");
+
+    // Letak halaman di tree tidak ikut berubah, dan urutan favorit tersimpan di server.
+    await expect.poll(() => treeTitles(page)).toEqual(["Satu", "Dua", "Tiga"]);
+    await page.reload();
+    await expect.poll(favoriteTitles).toEqual(["Satu", "Tiga", "Dua"]);
   });
 });
 

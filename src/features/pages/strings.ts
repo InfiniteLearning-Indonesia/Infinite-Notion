@@ -71,6 +71,13 @@ export const pageStrings = {
   removeCover: "Hapus cover",
   coverAlt: "Cover halaman",
   coverFileLabel: "Pilih gambar cover",
+  coverPickerTitle: "Pilih cover",
+  coverUpload: "Unggah gambar",
+  coverLinkLabel: "Atau pakai tautan gambar",
+  coverLinkPlaceholder: "https://…",
+  coverLinkSubmit: "Pakai",
+  coverLinkChecking: "Memeriksa…",
+  coverLinkHint: "Gambar dimuat langsung dari situs asalnya.",
 
   moved: (title: string) => `"${title}" dipindahkan`,
 
@@ -88,6 +95,12 @@ export const pageStrings = {
     duplicate: "Halaman gagal diduplikat. Coba lagi.",
     duplicateTooLarge: "Halaman ini berisi terlalu banyak halaman untuk diduplikat sekaligus.",
     coverNotImage: "Cover harus berupa gambar (PNG, JPEG, GIF, WebP, atau AVIF).",
+    coverLinkEmpty: "Tempel tautan gambarnya dulu.",
+    coverLinkInvalid: "Itu bukan tautan yang valid.",
+    coverLinkNotHttps: "Tautan harus diawali https://.",
+    coverLinkTooLong: "Tautan ini terlalu panjang.",
+    coverLinkUnreachable:
+      "Gambar tidak bisa dimuat dari tautan itu. Pastikan tautannya menunjuk langsung ke gambar.",
     inTrash: "Halaman ini sudah ada di sampah.",
   },
 } as const;

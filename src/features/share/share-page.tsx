@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { EditorBoundary } from "@/features/editor/lazy-editor";
 import { resolveSharedFileUrl } from "@/features/files/file-url";
+import { CoverImage } from "@/features/pages/cover-image";
 import { ApiError } from "@/lib/api/errors";
 import { accessExactText, accessRemainingText } from "./access-time";
 import {
@@ -217,13 +218,7 @@ function OpenPage({ token, view }: { token: string; view: ShareView }) {
       <article className="flex flex-col">
         {view.page.coverUrl ? (
           <div className="h-[30dvh] max-h-72 min-h-36 w-full bg-muted">
-            <img
-              src={resolveSharedFileUrl(view.page.coverUrl, token)}
-              alt=""
-              data-page-cover=""
-              referrerPolicy="no-referrer"
-              className="size-full object-cover"
-            />
+            <CoverImage src={resolveSharedFileUrl(view.page.coverUrl, token)} />
           </div>
         ) : null}
         <div className="mx-auto flex w-full max-w-[calc(var(--content-max-width)+3rem)] flex-col gap-3 px-6 pt-12 pb-24 md:max-w-[calc(var(--content-max-width)+7rem)] md:px-14">

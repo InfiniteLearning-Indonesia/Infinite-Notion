@@ -15,6 +15,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { sortFavorites } from "@/features/pages/actions";
 import { type DropProjection, type DropZone, projectDrop } from "@/features/pages/drop";
+import {
+  type FavoriteTarget,
+  favoriteDropTarget,
+  favoriteGapAt,
+  favoriteKeyboardTarget,
+} from "@/features/pages/favorite-order";
 import { keyboardMoveTarget } from "@/features/pages/keyboard-move";
 import { favoritesQueryOptions, usePageTree } from "@/features/pages/queries";
 import { pageStrings } from "@/features/pages/strings";
@@ -35,10 +41,18 @@ type Indicator = { kind: "line" | "inside"; top: number; left: number };
 
 const NO_ROWS: TreeRow[] = [];
 
+const FAVORITE_PREFIX = "favorite:";
+
+/** Indeks baris favorit pertama: tepat di bawah judul bagian Favorit. */
+const FAVORITES_START = 1;
+/** Seberapa jauh (dalam baris) pointer boleh keluar dari bagian Favorit saat mengurutkan. */
+const FAVORITES_DROP_SLACK = 0.75;
+
 function buildRows(tree: PageTree, treeRows: TreeRow[], favoriteIds: readonly string[]) {
   const rows: NavRow[] = [];
 
   const favorites = favoriteIds.flatMap((id) => tree.byId.get(id) ?? []);
+  const shownFavorites = favorites.map((page) => page.id);
   if (favorites.length > 0) {
     rows.push({
       kind: "section",
@@ -69,8 +83,10 @@ function buildRows(tree: PageTree, treeRows: TreeRow[], favoriteIds: readonly st
   for (const row of treeRows) {
     rows.push({ kind: "page", key: row.page.id, section: "tree", row });
   }
-  return { rows, treeStart };
+  return { rows, treeStart, shownFavorites };
 }
+
+const NO_FAVORITES: string[] = [];
 
 /**
  * Daftar halaman di sidebar: bagian Favorit lalu tree halaman.
@@ -102,8 +118,11 @@ export function PageNav() {
     [favorites],
   );
   const favoriteSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
-  const { rows, treeStart } = useMemo(
-    () => (tree ? buildRows(tree, treeRows, favoriteIds) : { rows: [], treeStart: 0 }),
+  const { rows, treeStart, shownFavorites } = useMemo(
+    () =>
+      tree
+        ? buildRows(tree, treeRows, favoriteIds)
+        : { rows: [], treeStart: 0, shownFavorites: NO_FAVORITES },
     [tree, treeRows, favoriteIds],
   );
 
@@ -116,8 +135,8 @@ export function PageNav() {
   });
 
   // Nilai terbaru untuk dibaca dari handler yang identitasnya sengaja dibuat stabil.
-  const navState = useRef({ rows, tree });
-  navState.current = { rows, tree };
+  const navState = useRef({ rows, tree, shownFavorites });
+  navState.current = { rows, tree, shownFavorites };
 
   /** Memfokus tautan sebuah baris; menunggu dulu jika barisnya baru akan dirender. */
   const focusRow = useCallback((key: string, attempt = 0) => {
@@ -156,6 +175,14 @@ export function PageNav() {
         setAnnouncement(pageStrings.moved(currentTree.byId.get(id)?.title || pageStrings.untitled));
         // Barisnya berpindah tempat di DOM dan kehilangan fokus; kembalikan ke baris itu.
         requestAnimationFrame(() => focusRow(id));
+      },
+      moveFavoriteByKeyboard: (id, direction) => {
+        const target = favoriteKeyboardTarget(navState.current.shownFavorites, id, direction);
+        if (!target) return;
+        actions.reorderFavorite(id, target.beforeId);
+        const title = navState.current.tree?.byId.get(id)?.title || pageStrings.untitled;
+        setAnnouncement(pageStrings.moved(title));
+        requestAnimationFrame(() => focusRow(`favorite:${id}`));
       },
       toggle: store.toggle,
       expand: store.expand,
@@ -198,14 +225,17 @@ export function PageNav() {
   // --- Drag-and-drop -------------------------------------------------------------------
 
   // Nilai terbaru untuk dibaca dari listener pointer, yang dipasang sekali per drag.
-  const latest = useRef({ tree, treeRows, treeStart });
-  latest.current = { tree, treeRows, treeStart };
+  const latest = useRef({ tree, treeRows, treeStart, shownFavorites });
+  latest.current = { tree, treeRows, treeStart, shownFavorites };
   const drag = useRef<{
     id: string;
+    /** Baris favorit hanya diurutkan di dalam bagian Favorit; baris tree dipindah di tree. */
+    section: "favorites" | "tree";
     startX: number;
     x: number;
     y: number;
     projection: DropProjection | null;
+    favoriteTarget: FavoriteTarget | null;
     frame: number;
     cleanup: () => void;
   } | null>(null);
@@ -225,9 +255,35 @@ export function PageNav() {
     state.frame = 0;
 
     const rect = list.getBoundingClientRect();
-    let projection: DropProjection | null = null;
     // Di luar sidebar (dengan sedikit kelonggaran) berarti tidak dijatuhkan di mana pun.
-    if (state.x >= rect.left - 24 && state.x <= rect.right + 24) {
+    const insideSidebar = state.x >= rect.left - 24 && state.x <= rect.right + 24;
+    const show = (next: Indicator | null) =>
+      setIndicator((previous) =>
+        previous?.kind === next?.kind &&
+        previous?.top === next?.top &&
+        previous?.left === next?.left
+          ? previous
+          : next,
+      );
+
+    if (state.section === "favorites") {
+      const count = current.shownFavorites.length;
+      const offset = (state.y - rect.top) / NAV_ROW_SIZE - FAVORITES_START;
+      const near =
+        insideSidebar && offset >= -FAVORITES_DROP_SLACK && offset <= count + FAVORITES_DROP_SLACK;
+      const gap = favoriteGapAt(offset, count);
+      const target = near ? favoriteDropTarget(current.shownFavorites, state.id, gap) : null;
+      state.favoriteTarget = target;
+      show(
+        target
+          ? { kind: "line", top: (FAVORITES_START + gap) * NAV_ROW_SIZE, left: ROW_BASE_PADDING }
+          : null,
+      );
+      return;
+    }
+
+    let projection: DropProjection | null = null;
+    if (insideSidebar) {
       const slot = (state.y - rect.top) / NAV_ROW_SIZE;
       const navIndex = Math.floor(slot);
       const within = slot - navIndex;
@@ -251,18 +307,14 @@ export function PageNav() {
       });
     }
     state.projection = projection;
-
-    const next: Indicator | null = projection
-      ? {
-          kind: projection.kind,
-          top: (current.treeStart + projection.gap) * NAV_ROW_SIZE,
-          left: ROW_BASE_PADDING + projection.depth * ROW_INDENT,
-        }
-      : null;
-    setIndicator((previous) =>
-      previous?.kind === next?.kind && previous?.top === next?.top && previous?.left === next?.left
-        ? previous
-        : next,
+    show(
+      projection
+        ? {
+            kind: projection.kind,
+            top: (current.treeStart + projection.gap) * NAV_ROW_SIZE,
+            left: ROW_BASE_PADDING + projection.depth * ROW_INDENT,
+          }
+        : null,
     );
   }, []);
 
@@ -300,19 +352,25 @@ export function PageNav() {
     // Daftar bisa bergulir sendiri saat pointer di tepi; baris di bawah pointer ikut berubah.
     scroller?.addEventListener("scroll", schedule, { passive: true });
 
+    // Baris favorit memakai ID draggable `favorite:<pageId>` (lihat PageRow).
+    const draggableId = String(event.active.id);
+    const section = draggableId.startsWith(FAVORITE_PREFIX) ? "favorites" : "tree";
+    const id = section === "favorites" ? draggableId.slice(FAVORITE_PREFIX.length) : draggableId;
     drag.current = {
-      id: String(event.active.id),
+      id,
+      section,
       startX: origin.clientX,
       x: origin.clientX,
       y: origin.clientY,
       projection: null,
+      favoriteTarget: null,
       frame: 0,
       cleanup: () => {
         window.removeEventListener("pointermove", onPointerMove);
         scroller?.removeEventListener("scroll", schedule);
       },
     };
-    setDragId(String(event.active.id));
+    setDragId(id);
     setRenamingId(null);
   }
 
@@ -320,6 +378,10 @@ export function PageNav() {
     // Hitung sekali lagi dengan posisi pointer terakhir, lalu terapkan.
     updateProjection();
     const state = stopDrag();
+    if (state?.section === "favorites") {
+      if (state.favoriteTarget) actions.reorderFavorite(state.id, state.favoriteTarget.beforeId);
+      return;
+    }
     const projection = state?.projection;
     if (!state || !projection || projection.noop) return;
     actions.move(state.id, { parentId: projection.parentId, position: projection.position });

@@ -15,7 +15,7 @@ export const shortcutStrings = {
   sidebarNavigate: "Pindah ke halaman sebelum atau sesudahnya",
   sidebarExpand: "Buka atau tutup daftar halaman di dalamnya",
   sidebarRename: "Ubah nama",
-  sidebarReorder: "Pindahkan halaman ke atas atau ke bawah",
+  sidebarReorder: "Pindahkan halaman atau favorit ke atas atau ke bawah",
   sidebarNest: "Masukkan ke halaman di atasnya, atau keluarkan",
 
   editorCommands: "Menu perintah (jenis blok)",

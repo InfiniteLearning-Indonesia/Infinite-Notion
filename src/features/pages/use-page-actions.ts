@@ -9,6 +9,7 @@ import {
   type MoveTarget,
   movePage,
   renamePage,
+  reorderFavorite,
   restorePage,
   setFavorite,
   trashPage,
@@ -92,6 +93,11 @@ export function usePageActions() {
 
       setFavorite(id: string, favorite: boolean) {
         setFavorite(queryClient, id, favorite);
+      },
+
+      /** Memindah favorit tepat sebelum favorit `beforeId` (`null` = paling akhir). */
+      reorderFavorite(id: string, beforeId: string | null) {
+        reorderFavorite(queryClient, id, beforeId);
       },
     };
   }, [queryClient, router]);

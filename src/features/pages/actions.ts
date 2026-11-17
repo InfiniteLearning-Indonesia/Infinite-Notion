@@ -14,7 +14,7 @@ import {
   setTrash,
   upsertPages,
 } from "./cache";
-import { positionAtEnd, positionBetween } from "./position";
+import { positionAtEnd, positionAtIndex, positionBetween } from "./position";
 import { favoritesQueryKey, pagesQueryKey, trashQueryKey } from "./queries";
 import { pageStrings } from "./strings";
 import { buildTree, comparePages, subtreeIds } from "./tree";
@@ -537,6 +537,45 @@ export function setFavorite(queryClient: QueryClient, pageId: string, favorite: 
     );
     if (!result.error) return;
     setFavorites(queryClient, (list) => [...without(list), existing]);
+    toast.error(failureMessage(result.error, pageStrings.errors.favorite));
+  });
+}
+
+/**
+ * Memindah favorit tepat sebelum favorit `beforeId` (`null` = paling akhir). Urutan langsung
+ * berubah; jika server menolak, posisi lamanya dikembalikan, kecuali sudah dipindah lagi sejak
+ * itu.
+ */
+export function reorderFavorite(
+  queryClient: QueryClient,
+  pageId: string,
+  beforeId: string | null,
+): void {
+  const sorted = sortFavorites(getFavorites(queryClient) ?? []);
+  const existing = sorted.find((item) => item.pageId === pageId);
+  if (!existing || beforeId === pageId) return;
+  const others = sorted.filter((item) => item.pageId !== pageId);
+  const found = beforeId === null ? -1 : others.findIndex((item) => item.pageId === beforeId);
+  // Favorit tujuan sudah tidak ada (dihapus di tab lain): taruh paling akhir.
+  const to = found < 0 ? others.length : found;
+  if (to === sorted.indexOf(existing)) return;
+  const position = positionAtIndex(others, to);
+
+  const replace = (from: string, to: string) => (list: Favorite[]) =>
+    list.map((item) =>
+      item.pageId === pageId && item.position === from ? { ...item, position: to } : item,
+    );
+  setFavorites(queryClient, replace(existing.position, position));
+
+  void enqueue(pageId, async () => {
+    const result = await attempt(() =>
+      api.PUT("/api/pages/{id}/favorite", {
+        params: { path: { id: pageId } },
+        body: { position },
+      }),
+    );
+    if (!result.error) return;
+    setFavorites(queryClient, replace(position, existing.position));
     toast.error(failureMessage(result.error, pageStrings.errors.favorite));
   });
 }

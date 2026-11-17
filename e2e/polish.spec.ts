@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
 import { E2E_API_URL, E2E_MAX_UPLOAD_MB, E2E_WEB_URL } from "../playwright.config";
+import { expect, type Page, test } from "./fixtures";
 import { apiPages, createPages, loginAs, purpleTextElements, resetPages } from "./helpers";
 
 // Fase 4A: pencarian, berkas, ikon dan cover, duplikat, shortcut, dan aksesibilitas.
@@ -211,7 +211,7 @@ test.describe("shortcut", () => {
     const dialog = page.getByRole("dialog", { name: "Pintasan keyboard" });
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText("Cari halaman");
-    await expect(dialog).toContainText("Pindahkan halaman ke atas atau ke bawah");
+    await expect(dialog).toContainText("Pindahkan halaman atau favorit ke atas atau ke bawah");
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
 
@@ -444,6 +444,50 @@ test.describe("ikon dan cover", () => {
     await page.reload();
     await expect(titleBox(page)).toHaveValue("Sampul");
     await expect(page.locator("[data-page-cover]")).toHaveCount(0);
+  });
+
+  test("cover dari tautan https tampil; tautan bukan https atau yang gagal dimuat ditolak", async ({
+    page,
+  }) => {
+    // "Situs luar" tiruan: tidak ada jaringan sungguhan di test.
+    const external = "https://gambar.contoh.test";
+    await page.route(`${external}/**`, (route) =>
+      route.request().url().endsWith("/ok.png")
+        ? route.fulfill({ status: 200, contentType: "image/png", body: PNG })
+        : route.fulfill({ status: 404, contentType: "text/plain", body: "tidak ada" }),
+    );
+    const ids = await createPages(page, "Sampul tautan");
+    await page.goto(`/p/${ids["Sampul tautan"]}`);
+    await expect(titleBox(page)).toHaveValue("Sampul tautan");
+
+    await titleBox(page).hover();
+    await page.getByRole("button", { name: "Tambah cover" }).click();
+    const link = page.getByLabel("Atau pakai tautan gambar");
+    const use = page.getByRole("button", { name: "Pakai" });
+
+    await link.fill(`http://gambar.contoh.test/ok.png`);
+    await use.click();
+    await expect(page.getByRole("alert")).toHaveText("Tautan harus diawali https://.");
+    await expect(link).toHaveAttribute("aria-invalid", "true");
+
+    await link.fill(`${external}/rusak.png`);
+    await use.click();
+    await expect(page.getByRole("alert")).toContainText("Gambar tidak bisa dimuat");
+    await expect(page.locator("[data-page-cover]")).toHaveCount(0);
+
+    await link.fill(`${external}/ok.png`);
+    await use.click();
+    const cover = page.locator("[data-page-cover]");
+    await expect(cover).toHaveAttribute("src", `${external}/ok.png`);
+    await expect(cover).toHaveAttribute("referrerpolicy", "no-referrer");
+    await expectImageLoaded(page, "[data-page-cover]");
+    await expect
+      .poll(async () => {
+        const response = await page.request.get(`${E2E_API_URL}/api/pages`);
+        const pages = (await response.json()) as { pages: { id: string; coverUrl: string }[] };
+        return pages.pages.find((each) => each.id === ids["Sampul tautan"])?.coverUrl;
+      })
+      .toBe(`${external}/ok.png`);
   });
 });
 

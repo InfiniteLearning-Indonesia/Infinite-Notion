@@ -45,6 +45,8 @@ export type RowHandlers = {
   focusNeighbor: (id: string, section: "favorites" | "tree", delta: -1 | 1) => void;
   /** Memindahkan halaman lewat keyboard (Alt + tombol panah). */
   moveByKeyboard: (id: string, direction: KeyboardMove) => void;
+  /** Memindahkan favorit naik atau turun di bagian Favorit (Alt + panah atas/bawah). */
+  moveFavoriteByKeyboard: (id: string, direction: "up" | "down") => void;
 };
 
 const MOVE_BY_KEY: Record<string, KeyboardMove | undefined> = {
@@ -56,7 +58,7 @@ const MOVE_BY_KEY: Record<string, KeyboardMove | undefined> = {
 
 type PageRowProps = {
   row: TreeRow;
-  /** Baris di bagian Favorit tidak punya anak panah dan tidak bisa diseret. */
+  /** Baris di bagian Favorit tidak punya anak panah dan hanya bisa diurutkan di dalam bagiannya. */
   section: "favorites" | "tree";
   active: boolean;
   renaming: boolean;
@@ -195,7 +197,7 @@ export const PageRow = memo(function PageRow({
   const inTree = section === "tree";
   const { setNodeRef, listeners, isDragging } = useDraggable({
     id: inTree ? page.id : `favorite:${page.id}`,
-    disabled: !inTree || renaming,
+    disabled: renaming,
   });
 
   return (
@@ -258,12 +260,18 @@ export const PageRow = memo(function PageRow({
             if (event.ctrlKey || event.metaKey || event.shiftKey) return;
             if (event.key === "F2") handlers.startRename(page.id);
 
-            // Alt + panah memindahkan halaman: padanan drag-and-drop tanpa mouse.
+            // Alt + panah memindahkan halaman: padanan drag-and-drop tanpa mouse. Di bagian
+            // Favorit hanya naik dan turun (mengubah urutan favorit, bukan letak halaman).
             if (event.altKey) {
               const direction = MOVE_BY_KEY[event.key];
-              if (!direction || !inTree) return;
-              event.preventDefault();
-              handlers.moveByKeyboard(page.id, direction);
+              if (!direction) return;
+              if (inTree) {
+                event.preventDefault();
+                handlers.moveByKeyboard(page.id, direction);
+              } else if (direction === "up" || direction === "down") {
+                event.preventDefault();
+                handlers.moveFavoriteByKeyboard(page.id, direction);
+              }
               return;
             }
 
