@@ -12,5 +12,3 @@ export function createApiClient(baseUrl: string, fetchImpl?: typeof fetch) {
     ...(fetchImpl ? { fetch: fetchImpl } : {}),
   });
 }
-
-export type ApiClient = ReturnType<typeof createApiClient>;

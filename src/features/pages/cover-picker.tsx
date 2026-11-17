@@ -1,5 +1,13 @@
 import { Upload } from "lucide-react";
-import { type FormEvent, type ReactElement, type ReactNode, useId, useState } from "react";
+import {
+  type FormEvent,
+  type ReactElement,
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
@@ -12,6 +20,15 @@ function LinkForm({ onLink }: { onLink: (url: string) => void }) {
   const [checking, setChecking] = useState(false);
   const inputId = useId();
   const errorId = useId();
+  // Jika pemilih ditutup selagi gambar masih diperiksa, hasilnya diabaikan: cover tidak
+  // boleh tiba-tiba terpasang setelah user membatalkan.
+  const mounted = useRef(true);
+  useEffect(
+    () => () => {
+      mounted.current = false;
+    },
+    [],
+  );
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -26,11 +43,11 @@ function LinkForm({ onLink }: { onLink: (url: string) => void }) {
       // Dipasang hanya jika gambarnya benar-benar bisa dimuat, supaya tautan rusak tidak
       // pernah menjadi cover.
       await loadImage(parsed.url);
-      onLink(parsed.url);
+      if (mounted.current) onLink(parsed.url);
     } catch {
-      setError(pageStrings.errors.coverLinkUnreachable);
+      if (mounted.current) setError(pageStrings.errors.coverLinkUnreachable);
     } finally {
-      setChecking(false);
+      if (mounted.current) setChecking(false);
     }
   }
 

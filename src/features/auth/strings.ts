@@ -16,8 +16,6 @@ export const authStrings = {
   },
 } as const;
 
-export type LoginErrorCode = keyof typeof authStrings.errors;
-
 /** Menerjemahkan `?error=<kode>` dari Better Auth menjadi pesan untuk user. */
 export function loginErrorMessage(code: string | undefined): string | undefined {
   if (!code) return undefined;
