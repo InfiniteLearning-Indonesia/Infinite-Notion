@@ -157,6 +157,16 @@ function CreateLinkForm({ pageId }: { pageId: string }) {
 function ActiveLink({ pageId, link }: { pageId: string; link: ShareLink }) {
   const { save, revoke } = useShareMutations(pageId);
   const url = shareUrl(link.token);
+  /**
+   * Memilih seluruh alamat supaya mudah disalin, tetapi tetap menampilkan awalnya (host),
+   * bukan ujung token: browser menggulir kolom ke akhir pilihan.
+   */
+  const selectFromStart = (input: HTMLInputElement) => {
+    input.setSelectionRange(0, input.value.length, "backward");
+    requestAnimationFrame(() => {
+      input.scrollLeft = 0;
+    });
+  };
   const urlRef = useRef<HTMLInputElement>(null);
   const urlId = useId();
   const [password, setPassword] = useState("");
@@ -168,7 +178,7 @@ function ActiveLink({ pageId, link }: { pageId: string; link: ShareLink }) {
       await navigator.clipboard.writeText(url);
       toast(shareStrings.copied);
     } catch {
-      urlRef.current?.select();
+      if (urlRef.current) selectFromStart(urlRef.current);
       toast.error(shareStrings.copyFailed);
     }
   }
@@ -202,7 +212,7 @@ function ActiveLink({ pageId, link }: { pageId: string; link: ShareLink }) {
             readOnly
             value={url}
             data-share-url=""
-            onFocus={(event) => event.target.select()}
+            onFocus={(event) => selectFromStart(event.target)}
             className="min-w-0 flex-1 font-mono text-xs"
           />
           <Button type="button" variant="outline" onClick={() => void copy()}>

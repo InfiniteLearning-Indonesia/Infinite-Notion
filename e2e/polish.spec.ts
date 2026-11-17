@@ -467,7 +467,7 @@ test.describe("ikon dan cover", () => {
 
     await link.fill(`http://gambar.contoh.test/ok.png`);
     await use.click();
-    await expect(page.getByRole("alert")).toHaveText("Tautan harus diawali https://.");
+    await expect(page.getByRole("alert")).toHaveText("Hanya tautan https yang bisa dipakai.");
     await expect(link).toHaveAttribute("aria-invalid", "true");
 
     await link.fill(`${external}/rusak.png`);

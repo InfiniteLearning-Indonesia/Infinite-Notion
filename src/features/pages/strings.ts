@@ -97,7 +97,7 @@ export const pageStrings = {
     coverNotImage: "Cover harus berupa gambar (PNG, JPEG, GIF, WebP, atau AVIF).",
     coverLinkEmpty: "Tempel tautan gambarnya dulu.",
     coverLinkInvalid: "Itu bukan tautan yang valid.",
-    coverLinkNotHttps: "Tautan harus diawali https://.",
+    coverLinkNotHttps: "Hanya tautan https yang bisa dipakai.",
     coverLinkTooLong: "Tautan ini terlalu panjang.",
     coverLinkUnreachable:
       "Gambar tidak bisa dimuat dari tautan itu. Pastikan tautannya menunjuk langsung ke gambar.",
