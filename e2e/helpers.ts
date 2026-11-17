@@ -13,10 +13,18 @@ export function uniqueEmail(prefix: string): string {
   return `${prefix}-${process.pid}-${Date.now()}-${counter}@contoh.id`;
 }
 
-/** Login lewat endpoint khusus test di backend; cookie sesinya tersimpan di konteks browser. */
-export async function loginAs(page: Page, name: string, email = uniqueEmail("user")) {
+/**
+ * Login lewat endpoint khusus test di backend; cookie sesinya tersimpan di konteks browser.
+ * Emailnya otomatis didaftarkan ke daftar akun, kecuali `allowed: false`.
+ */
+export async function loginAs(
+  page: Page,
+  name: string,
+  email = uniqueEmail("user"),
+  options: { allowed?: boolean } = {},
+) {
   const response = await page.request.post(`${E2E_API_URL}/api/test/login`, {
-    data: { email, name },
+    data: { email, name, ...options },
   });
   expect(response.status(), "login test harus berhasil").toBe(200);
   return { email, name };

@@ -1,5 +1,5 @@
 import { v7 as uuidv7 } from "uuid";
-import { notifyUnauthorized } from "@/lib/api/client";
+import { ACCOUNT_NOT_ALLOWED, notifyAccessRevoked, notifyUnauthorized } from "@/lib/api/client";
 import { clientId } from "@/lib/api/client-id";
 import { ApiError } from "@/lib/api/errors";
 import type { components } from "@/lib/api/schema";
@@ -101,7 +101,9 @@ export function uploadFile(file: File, options: UploadOptions): Promise<Uploaded
         return;
       }
       if (xhr.status === 401) notifyUnauthorized();
-      reject(parseError(xhr));
+      const error = parseError(xhr);
+      if (xhr.status === 403 && error.code === ACCOUNT_NOT_ALLOWED) notifyAccessRevoked();
+      reject(error);
     };
     xhr.onerror = () => reject(new ApiError(0, "NETWORK", fileStrings.errors.network));
     xhr.onabort = () => reject(new ApiError(0, "ABORTED", "Unggahan dibatalkan"));

@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { ChevronsUpDown, Keyboard, LogOut } from "lucide-react";
+import { ChevronsUpDown, Keyboard, LogOut, UserCog } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -13,6 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { accessStrings } from "@/features/access/strings";
 import { signOut } from "@/features/auth/auth-client";
 import type { Me } from "@/features/auth/me";
 import { clearLocalDocuments } from "@/features/editor/constants";
@@ -85,6 +86,12 @@ export function UserMenu({ me }: { me: Me }) {
           </DropdownMenuRadioGroup>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
+        {me.role === "owner" ? (
+          <DropdownMenuItem onClick={() => void router.navigate({ to: "/pengaturan/akses" })}>
+            <UserCog aria-hidden="true" />
+            {accessStrings.menuItem}
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem onClick={() => useOverlayStore.getState().setShortcutsOpen(true)}>
           <Keyboard aria-hidden="true" />
           <span className="flex-1">{shortcutStrings.menuItem}</span>

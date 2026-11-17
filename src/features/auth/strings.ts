@@ -6,6 +6,10 @@ export const authStrings = {
   errors: {
     email_not_allowed: "Akun Google ini tidak diizinkan masuk ke Infinite Notion.",
     email_not_verified: "Email akun Google ini belum terverifikasi.",
+    account_not_registered:
+      "Akun Google ini belum didaftarkan. Minta pemilik workspace menambahkan emailmu.",
+    access_revoked:
+      "Aksesmu ke Infinite Notion sudah dicabut. Hubungi pemilik workspace kalau ini keliru.",
     access_denied: "Login dibatalkan. Coba lagi kalau kamu ingin masuk.",
     unreachable: "Tidak bisa terhubung ke server. Periksa koneksimu lalu coba lagi.",
     fallback: "Login gagal. Coba lagi.",

@@ -1,5 +1,6 @@
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
+import { notifyAccessRevoked } from "@/lib/api/client";
 import { clientId } from "@/lib/api/client-id";
 import { env } from "@/lib/env";
 import { removePages, upsertPages } from "./cache";
@@ -72,6 +73,11 @@ export function usePageEvents(): void {
       const event = parseEvent(message.data);
       if (event) applyPageEvent(queryClient, event, clientId);
     };
+    // Akun ini dikeluarkan dari daftar akun: keluar dari aplikasi di tab ini juga.
+    source.addEventListener("access-revoked", () => {
+      source.close();
+      notifyAccessRevoked();
+    });
 
     return () => source.close();
   }, [queryClient]);

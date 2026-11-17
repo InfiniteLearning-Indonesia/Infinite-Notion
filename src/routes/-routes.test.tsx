@@ -25,7 +25,10 @@ vi.mock("@/lib/api/client", async () => {
     api: createApiClient("http://api.test", ((request: Request) =>
       fetchMock(request)) as typeof fetch),
     setUnauthorizedHandler: vi.fn(),
+    setAccessRevokedHandler: vi.fn(),
     notifyUnauthorized: vi.fn(),
+    notifyAccessRevoked: vi.fn(),
+    ACCOUNT_NOT_ALLOWED: "ACCOUNT_NOT_ALLOWED",
   };
 });
 

@@ -6,7 +6,11 @@ const { notifyUnauthorized } = vi.hoisted(() => ({ notifyUnauthorized: vi.fn() }
 vi.mock("@/lib/env", () => ({
   env: { apiUrl: "https://api.contoh.id", collabUrl: "wss://api.contoh.id/collab" },
 }));
-vi.mock("@/lib/api/client", () => ({ notifyUnauthorized }));
+vi.mock("@/lib/api/client", () => ({
+  notifyUnauthorized,
+  notifyAccessRevoked: vi.fn(),
+  ACCOUNT_NOT_ALLOWED: "ACCOUNT_NOT_ALLOWED",
+}));
 
 const { isUploadedFileUrl, resolveFileUrl } = await import("./file-url");
 const { fileStrings } = await import("./strings");

@@ -38,7 +38,13 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      testIgnore: [/pages\.spec\.ts/, /editor\.spec\.ts/, /polish\.spec\.ts/, /share\.spec\.ts/],
+      testIgnore: [
+        /pages\.spec\.ts/,
+        /editor\.spec\.ts/,
+        /polish\.spec\.ts/,
+        /share\.spec\.ts/,
+        /access\.spec\.ts/,
+      ],
       use: { ...devices["Desktop Chrome"] },
     },
     { name: "halaman", testMatch: /pages\.spec\.ts/, use: { ...devices["Desktop Chrome"] } },
@@ -58,6 +64,12 @@ export default defineConfig({
       name: "share",
       testMatch: /share\.spec\.ts/,
       dependencies: ["polish"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "access",
+      testMatch: /access\.spec\.ts/,
+      dependencies: ["share"],
       use: { ...devices["Desktop Chrome"] },
     },
   ],

@@ -14,6 +14,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as STokenRouteImport } from './routes/s.$token'
 import { Route as AppPPageIdRouteImport } from './routes/_app/p.$pageId'
+import { Route as AppPengaturanAksesRouteImport } from './routes/_app/pengaturan.akses'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -39,18 +40,25 @@ const AppPPageIdRoute = AppPPageIdRouteImport.update({
   path: '/p/$pageId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPengaturanAksesRoute = AppPengaturanAksesRouteImport.update({
+  id: '/pengaturan/akses',
+  path: '/pengaturan/akses',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
   '/s/$token': typeof STokenRoute
   '/p/$pageId': typeof AppPPageIdRoute
+  '/pengaturan/akses': typeof AppPengaturanAksesRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/s/$token': typeof STokenRoute
   '/': typeof AppIndexRoute
   '/p/$pageId': typeof AppPPageIdRoute
+  '/pengaturan/akses': typeof AppPengaturanAksesRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -59,14 +67,21 @@ export interface FileRoutesById {
   '/s/$token': typeof STokenRoute
   '/_app/': typeof AppIndexRoute
   '/_app/p/$pageId': typeof AppPPageIdRoute
+  '/_app/pengaturan/akses': typeof AppPengaturanAksesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/s/$token' | '/p/$pageId'
+  fullPaths: '/' | '/login' | '/s/$token' | '/p/$pageId' | '/pengaturan/akses'
   fileRoutesByTo: FileRoutesByTo
-  to: '/login' | '/s/$token' | '/' | '/p/$pageId'
+  to: '/login' | '/s/$token' | '/' | '/p/$pageId' | '/pengaturan/akses'
   id:
-    '__root__' | '/_app' | '/login' | '/s/$token' | '/_app/' | '/_app/p/$pageId'
+    | '__root__'
+    | '/_app'
+    | '/login'
+    | '/s/$token'
+    | '/_app/'
+    | '/_app/p/$pageId'
+    | '/_app/pengaturan/akses'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -112,17 +127,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPPageIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/pengaturan/akses': {
+      id: '/_app/pengaturan/akses'
+      path: '/pengaturan/akses'
+      fullPath: '/pengaturan/akses'
+      preLoaderRoute: typeof AppPengaturanAksesRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
   AppIndexRoute: typeof AppIndexRoute
   AppPPageIdRoute: typeof AppPPageIdRoute
+  AppPengaturanAksesRoute: typeof AppPengaturanAksesRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppIndexRoute: AppIndexRoute,
   AppPPageIdRoute: AppPPageIdRoute,
+  AppPengaturanAksesRoute: AppPengaturanAksesRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

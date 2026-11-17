@@ -131,6 +131,12 @@ export function createEditorSession(pageId: string, user: SessionUser): EditorSe
     publishStatus();
   });
   provider.on("unsyncedChanges", publishStatus);
+  // Server collab menutup dokumen saat akun ini dikeluarkan dari daftar akun. Provider tidak
+  // menyambung ulang sendiri, jadi tanyakan ke API: jawabannya (403) memicu alur keluar.
+  provider.on("close", ({ event }: { event?: { reason?: string } }) => {
+    if (destroyed || event?.reason !== "account-access-ended") return;
+    void fetchCollabToken(pageId).catch(() => {});
+  });
   provider.on("synced", publishStatus);
   provider.on("authenticationFailed", () => {
     // Token gagal diambil (API tidak terjangkau) atau ditolak: anggap offline, lalu coba

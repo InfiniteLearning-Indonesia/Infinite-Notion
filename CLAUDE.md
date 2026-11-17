@@ -49,6 +49,7 @@ src/
     files/           upload (XMLHttpRequest dengan kemajuan), upload-with-progress (toast),
                      file-url (alamat relatif berkas → alamat API)
     shortcuts/       daftar shortcut global, use-global-shortcuts, shortcuts-dialog
+    access/          halaman "Kelola akses" (khusus owner): daftar email yang boleh masuk
     share/           link view: share-dialog (tombol Bagikan untuk owner), share-page (route
                      publik /s/$token), share-viewer (BlockNote baca-saja, chunk terpisah),
                      share-session (Yjs tanpa IndexedDB dan tanpa presence), access-time
@@ -86,6 +87,9 @@ scripts/             check-brand.ts
 - Login: `signInWithGoogle(redirectPath)` memindahkan browser ke Google, lalu kembali ke `redirectPath`. Kegagalan kembali ke `/login?error=<kode>`; kodenya diterjemahkan di `features/auth/strings.ts`.
 - Tujuan setelah login selalu disaring `safeRedirectPath`, supaya `?redirect=` tidak bisa mengirim user ke situs lain.
 - Respons 401 di tengah pemakaian ditangani sekali di `main.tsx` (`setUnauthorizedHandler`): sesi dilupakan dan user dibawa ke `/login`.
+- **Daftar akun (Fase 4C):** akun yang dikeluarkan owner dijawab 403 `ACCOUNT_NOT_ALLOWED`. Klien API, unggahan, event SSE `access-revoked`, dan editor yang diputus server collab semuanya memanggil `notifyAccessRevoked()`; `main.tsx` lalu membuang cache dan salinan lokal dokumen dan membawa user ke `/login?error=access_revoked`. Setelah itu pengalihan 401 dibungkam supaya tidak menimpa alasannya. `/api/me` menangani 403 itu sendiri lewat guard `_app` (`consumeAccessRevoked`).
+- Halaman masuk menerjemahkan `?error=account_not_registered` (ditolak Google karena belum didaftarkan) dan `access_revoked`.
+- Halaman "Kelola akses" (`/pengaturan/akses`) dan menu-nya hanya untuk owner; email bisa ditempel banyak sekaligus (`splitEmails`), hapus memakai konfirmasi dan bersifat optimistic.
 
 ## Halaman (page tree)
 
@@ -141,6 +145,7 @@ scripts/             check-brand.ts
 
 - `e2e/pages.spec.ts` dan `e2e/editor.spec.ts` berbagi satu workspace dan mengosongkan halamannya di awal tiap test (`resetPages`). Test di tiap file berjalan bergantian, dan proyek `editor` menunggu proyek `halaman` selesai (lihat `playwright.config.ts`). Test baru yang membuat halaman ditaruh di salah satu dari dua file itu. Saat mengulang test (`--repeat-each`), tambahkan `--workers=1`; tanpa itu pengulangan berjalan paralel dan saling menghapus halaman.
 - `e2e/polish.spec.ts` (Fase 4A: pencarian, berkas, ikon, cover, duplikat, shortcut, aksesibilitas, performa) juga berbagi workspace itu; proyek `polish` menunggu proyek `editor`.
+- `e2e/access.spec.ts` (Fase 4C: daftar akun) berjalan setelah proyek `share`. `loginAs()` otomatis mendaftarkan email ke daftar akun; `loginAs(page, nama, email, { allowed: false })` untuk akun yang belum didaftarkan.
 - `e2e/share.spec.ts` (Fase 4B: link view) juga berbagi workspace itu; proyek `share` menunggu proyek `polish`. Server e2e memakai `OWNER_EMAILS=pemilik-e2e@contoh.id` (`E2E_OWNER_EMAIL`), jadi hanya akun itu yang owner. Semua browser e2e datang dari alamat yang sama, jadi hitungan percobaan password dikosongkan di awal tiap test (`resetShareLimits`).
 - **Mengukur performa harus di atas build produksi:** PowerShell `$env:E2E_PREVIEW = "1"; bun run e2e`. Batas waktu frame dan pindah halaman hanya ditegakkan di mode itu; di dev server angkanya hanya dicatat, karena React mode dev dan transformasi Vite membuatnya melompat-lompat tergantung beban mesin.
 - Server e2e memakai cache Vite sendiri (`node_modules/.vite-e2e`, lewat `VITE_CACHE_DIR`) dan server backend e2e menyimpan berkas di folder temp dengan batas unggahan 1 MB.

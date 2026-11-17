@@ -1,5 +1,6 @@
-import { Link, useParams } from "@tanstack/react-router";
+import { Link, useParams, useRouterState } from "@tanstack/react-router";
 import { Fragment } from "react";
+import { accessStrings } from "@/features/access/strings";
 import { shellStrings } from "@/features/shell/strings";
 import { usePageTree } from "./queries";
 import { pageStrings } from "./strings";
@@ -17,9 +18,15 @@ function Separator() {
   );
 }
 
+/** Nama lokasi untuk route selain halaman dokumen. */
+const ROUTE_TITLES: Record<string, string> = {
+  "/pengaturan/akses": accessStrings.title,
+};
+
 /** Lokasi di topbar: workspace, leluhur halaman (bisa diklik), lalu halaman yang sedang dibuka. */
 export function Breadcrumbs({ workspaceName }: { workspaceName: string }) {
   const pageId = useParams({ strict: false, select: (params) => params.pageId });
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { data: tree } = usePageTree();
 
   const page = pageId ? tree?.byId.get(pageId) : undefined;
@@ -29,7 +36,7 @@ export function Breadcrumbs({ workspaceName }: { workspaceName: string }) {
       ? [ancestors[0] as Page, "gap", ...ancestors.slice(-(MAX_ANCESTORS - 1))]
       : ancestors;
 
-  let current: string = shellStrings.home;
+  let current: string = ROUTE_TITLES[pathname] ?? shellStrings.home;
   if (pageId) {
     if (page) current = page.title || pageStrings.untitled;
     // Daftar halaman masih dimuat: jangan sempat menampilkan "tidak ditemukan".
