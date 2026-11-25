@@ -41,14 +41,15 @@ export function Sidebar({ me, shellRef }: SidebarProps) {
         collapsed && "-translate-x-full",
       )}
     >
-      <div className="flex h-(--topbar-height) shrink-0 items-center justify-between gap-2 pr-2 pl-3">
-        <BrandLogo className="min-w-0" />
+      <div className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 px-2 py-3">
+        <BrandLogo className="col-start-2" />
         <Tooltip>
           <TooltipTrigger
             render={
               <Button
                 variant="ghost"
                 size="icon-sm"
+                className="justify-self-end"
                 aria-label={shellStrings.collapseSidebar}
                 onClick={() => setCollapsed(true)}
               />
