@@ -1,6 +1,6 @@
 export const authStrings = {
   loginTitle: "Masuk ke Infinite Notion",
-  loginSubtitle: "Pakai akun Google kamu untuk melanjutkan.",
+  loginSubtitle: "Gunakan akun Google yang sudah didaftarkan.",
   loginWithGoogle: "Masuk dengan Google",
   loginPending: "Membuka Google…",
   errors: {

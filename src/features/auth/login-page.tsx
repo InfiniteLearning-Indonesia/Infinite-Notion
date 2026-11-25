@@ -30,13 +30,11 @@ export function LoginPage({ errorCode, redirectPath }: LoginPageProps) {
   }
 
   return (
-    <main className="flex min-h-dvh items-center justify-center px-6">
-      <div className="flex w-full max-w-sm flex-col gap-6 rounded-xl border bg-card p-6 text-card-foreground">
-        <div className="flex justify-center py-2">
-          <BrandLogo className="h-10" />
-        </div>
-        <div className="flex flex-col gap-1">
-          <h1 className="font-semibold text-xl tracking-tight">{authStrings.loginTitle}</h1>
+    <main className="flex min-h-dvh items-center justify-center px-6 py-8">
+      <div className="flex w-full max-w-[25rem] flex-col gap-6 rounded-xl border bg-card p-6 text-card-foreground shadow-black/5 shadow-xl sm:p-8 dark:shadow-black/25">
+        <BrandLogo className="h-10 self-center" />
+        <div className="flex flex-col gap-2 text-center">
+          <h1 className="font-semibold text-2xl tracking-tight">{authStrings.loginTitle}</h1>
           <p className="text-muted-foreground text-sm">{authStrings.loginSubtitle}</p>
         </div>
         {message ? (
@@ -47,7 +45,7 @@ export function LoginPage({ errorCode, redirectPath }: LoginPageProps) {
             {message}
           </p>
         ) : null}
-        <Button size="lg" onClick={handleLogin} disabled={pending}>
+        <Button size="lg" className="min-h-11" onClick={handleLogin} disabled={pending}>
           {pending ? authStrings.loginPending : authStrings.loginWithGoogle}
         </Button>
       </div>
