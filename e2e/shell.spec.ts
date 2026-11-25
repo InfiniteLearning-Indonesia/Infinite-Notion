@@ -114,6 +114,29 @@ test.describe("sidebar", () => {
 });
 
 test.describe("tema", () => {
+  test("favicon dan warna tab mengikuti tema perangkat", async ({ page }) => {
+    await page.goto("/login");
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      const media = `(prefers-color-scheme: ${scheme})`;
+      const color = page.locator(`meta[name="theme-color"][media="${media}"]`);
+      await expect(color).toHaveAttribute("content", scheme === "dark" ? "#171717" : "#ffffff");
+      const icons = await page
+        .locator(`link[rel="icon"][media="${media}"], link[rel="apple-touch-icon"]`)
+        .evaluateAll(async (links: HTMLLinkElement[]) =>
+          Promise.all(
+            links.map(async (link) => {
+              const image = new Image();
+              image.src = link.href;
+              await image.decode();
+              return `${image.naturalWidth}x${image.naturalHeight}`;
+            }),
+          ),
+        );
+      expect(icons.sort()).toEqual(["16x16", "180x180", "32x32"]);
+    }
+  });
+
   test("pilihan Gelap langsung berlaku dan tersimpan", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await openShell(page);
