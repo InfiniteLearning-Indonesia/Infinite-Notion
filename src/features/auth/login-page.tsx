@@ -32,7 +32,9 @@ export function LoginPage({ errorCode, redirectPath }: LoginPageProps) {
   return (
     <main className="flex min-h-dvh items-center justify-center px-6">
       <div className="flex w-full max-w-sm flex-col gap-6 rounded-xl border bg-card p-6 text-card-foreground">
-        <BrandLogo className="h-10" />
+        <div className="flex justify-center py-2">
+          <BrandLogo className="h-10" />
+        </div>
         <div className="flex flex-col gap-1">
           <h1 className="font-semibold text-xl tracking-tight">{authStrings.loginTitle}</h1>
           <p className="text-muted-foreground text-sm">{authStrings.loginSubtitle}</p>
