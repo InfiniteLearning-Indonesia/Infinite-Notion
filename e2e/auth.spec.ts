@@ -17,6 +17,14 @@ test.describe("belum masuk", () => {
   });
 
   test("tombol Google membawa ke Google dengan redirect_uri milik API", async ({ page }) => {
+    let releaseSignIn: (() => void) | undefined;
+    const signInGate = new Promise<void>((resolve) => {
+      releaseSignIn = resolve;
+    });
+    await page.route(`${E2E_API_URL}/api/auth/sign-in/social`, async (route) => {
+      await signInGate;
+      await route.continue();
+    });
     // Google ditiru supaya test tidak keluar ke internet; yang diperiksa adalah URL tujuannya.
     await page.route("https://accounts.google.com/**", (route) =>
       route.fulfill({
@@ -26,7 +34,12 @@ test.describe("belum masuk", () => {
       }),
     );
     await page.goto("/login");
-    await page.getByRole("button", { name: "Masuk dengan Google" }).click();
+    try {
+      await page.getByRole("button", { name: "Masuk dengan Google" }).click();
+      await expect(page.getByRole("button", { name: "Membuka Google…" })).toBeDisabled();
+    } finally {
+      releaseSignIn?.();
+    }
     await page.waitForURL(/accounts\.google\.com/);
 
     const url = new URL(page.url());
@@ -68,6 +81,27 @@ test.describe("belum masuk", () => {
     await expect
       .poll(() => button.evaluate((el) => getComputedStyle(el).borderColor))
       .toBe(BRAND_RGB);
+  });
+
+  test("sapuan cahaya berjalan sekali dan mengikuti Reduce Motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/login");
+    const light = page.locator(".login-light");
+    const button = page.getByRole("button", { name: "Masuk dengan Google" });
+
+    await expect(light).toHaveCSS("animation-duration", "3s");
+    await expect(light).toHaveCSS("animation-iteration-count", "1");
+    const initialPosition = await button.boundingBox();
+    await page.keyboard.press("Tab");
+    await expect(button).toBeFocused();
+    await expect.poll(() => light.evaluate((el) => el.getAnimations().length)).toBe(0);
+    expect(await button.boundingBox()).toEqual(initialPosition);
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.reload();
+    await expect(light).toHaveCSS("animation-name", "none");
+    await expect(light).toHaveCSS("opacity", "1");
+    await expect(button).toBeEnabled();
   });
 });
 
