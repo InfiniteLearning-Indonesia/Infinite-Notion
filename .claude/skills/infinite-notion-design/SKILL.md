@@ -100,6 +100,7 @@ Gerak dipakai untuk menjelaskan perubahan, bukan menghias.
 - Hanya menganimasikan `transform` dan `opacity`. Jangan menganimasikan `width`, `height`, `top`, `left`, atau `margin`; untuk membuka-tutup sidebar pakai `transform` atau grid.
 - Tidak ada animasi saat halaman pertama kali dimuat, dan tidak ada animasi yang berulang terus.
 - `prefers-reduced-motion` sudah ditangani global di `globals.css`; jangan menimpanya.
+- Khusus `/login`, sapuan cahaya dekoratif boleh berjalan selama 3 detik, sekali saat halaman tampil. Gerak memakai `transform` dan `opacity` pada lapisan latar. Saat Reduce Motion aktif, lapisan langsung tampil di posisi akhir. Kartu dan tombol siap digunakan sejak awal.
 
 ## 5. Interaksi
 
@@ -139,6 +140,6 @@ Gerak dipakai untuk menjelaskan perubahan, bukan menghias.
 - [ ] Tampil benar di light dan dark mode.
 - [ ] Tidak ada warna hex di komponen, dan tidak ada teks ungu (`bun run lint` lolos).
 - [ ] Bisa dipakai penuh dengan keyboard; focus ring terlihat.
-- [ ] Tidak ada animasi di luar `transform` dan `opacity`, tidak ada yang lebih dari 200 ms.
+- [ ] Gerak memakai `transform` dan `opacity`. Durasi maksimal 200 ms, dengan pengecualian sapuan cahaya login pada bagian 4.
 - [ ] Semua string ada di `strings.ts` dan berbahasa Indonesia.
 - [ ] Lebar 360px (ponsel) tidak rusak, walau target utamanya desktop.

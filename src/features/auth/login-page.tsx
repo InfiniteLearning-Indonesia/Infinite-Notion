@@ -3,6 +3,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
 import { signInWithGoogle } from "./auth-client";
 import { authStrings, loginErrorMessage } from "./strings";
+import "./login-page.css";
 
 type LoginPageProps = {
   /** Kode error dari `?error=`, hasil redirect Better Auth. */
@@ -30,7 +31,13 @@ export function LoginPage({ errorCode, redirectPath }: LoginPageProps) {
   }
 
   return (
-    <main className="flex min-h-dvh items-center justify-center px-6 py-8">
+    <main className="relative isolate flex min-h-dvh items-center justify-center px-6 py-8">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+      >
+        <div className="login-light" />
+      </div>
       <div className="flex w-full max-w-[25rem] flex-col gap-6 rounded-xl border bg-card p-6 text-card-foreground shadow-black/5 shadow-xl sm:p-8 dark:shadow-black/25">
         <BrandLogo className="h-10 self-center" />
         <div className="flex flex-col gap-2 text-center">

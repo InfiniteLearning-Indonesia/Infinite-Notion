@@ -1,0 +1,32 @@
+.login-light {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: clamp(34rem, 86vw, 68rem);
+  height: clamp(28rem, 78vh, 42rem);
+  translate: -50% -50%;
+  background: radial-gradient(
+    ellipse 49% 43% at 47% 56%,
+    var(--brand-soft),
+    color-mix(in oklab, var(--brand-soft) 60%, transparent) 38%,
+    transparent
+  );
+}
+
+@keyframes login-light-sweep {
+  from {
+    transform: translate(-24px, 20px);
+    opacity: 0.3;
+  }
+
+  to {
+    transform: translate(0, 0);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .login-light {
+    animation: login-light-sweep 3s var(--ease-snappy);
+  }
+}
