@@ -7,9 +7,6 @@ coverage/
 test-results/
 playwright-report/
 
-# Vercel
-.vercel/
-
 # Secret tidak pernah di-commit. Hanya .env.example yang masuk repo.
 .env
 .env.*

@@ -68,8 +68,9 @@ src/
   test/setup.ts      setup Vitest
 e2e/                 test Playwright; fixtures.ts (test + penjaga CSP), helpers.ts
 scripts/             check-brand.ts, csp.ts (CSP hasil build)
-vercel.json          rewrite SPA dan header keamanan (tanpa domain)
 ```
+
+Produksi: hasil build disajikan nginx di VPS bersama backend. Situs, header, dan cara deploy-nya ada di repo backend (`deploy/vps/nginx-notion-web.conf` dan `deploy/vps/deploy-web.sh`), bukan di repo ini.
 
 ## Konvensi
 
@@ -142,7 +143,7 @@ vercel.json          rewrite SPA dan header keamanan (tanpa domain)
 
 - **CSP dipasang sebagai `<meta http-equiv>` saat build**, oleh plugin di `vite.config.ts` yang memanggil `scripts/csp.ts`. Host API dan collab diambil dari `VITE_API_URL` dan `VITE_COLLAB_URL`, karena domain tidak boleh ditulis langsung; build gagal jika keduanya kosong atau salah protokol. Dev server tidak memakai CSP (Vite butuh script inline untuk HMR).
 - Script hanya dari aplikasi sendiri ditambah hash script tema di `index.html`, dihitung otomatis saat build. **Jangan menambah script inline atau `eval`**; jika script tema diubah, hash-nya ikut berubah sendiri. `style-src` mengizinkan `'unsafe-inline'` karena sonner dan BlockNote memasang gaya saat berjalan. Gambar boleh dari situs https mana pun (cover dari tautan).
-- Header lain ada di `vercel.json`: HSTS, `nosniff`, `X-Frame-Options: DENY` (pengganti `frame-ancestors`, yang tidak berlaku lewat meta), `Referrer-Policy`, `Permissions-Policy`, dan cache panjang untuk `/assets/*`. Satu header hanya boleh ditetapkan oleh satu aturan, karena Vercel tidak menjamin urutan menang; `scripts/vercel-config.test.ts` menjaganya. Header ini tidak bisa diuji di lokal (`vite preview` tidak membaca `vercel.json`).
+- Header lain dikirim situs nginx frontend (`deploy/vps/nginx-notion-web.conf` di repo backend): HSTS, `nosniff`, `X-Frame-Options: DENY` (pengganti `frame-ancestors`, yang tidak berlaku lewat meta), `Referrer-Policy`, `Permissions-Policy`, `Cache-Control` (`/assets/*` selamanya, `index.html` selalu diperiksa ulang), dan fallback SPA ke `index.html`. Header ini tidak bisa diuji di lokal (`vite preview` tidak memakainya).
 
 ## Tema
 
@@ -164,7 +165,7 @@ vercel.json          rewrite SPA dan header keamanan (tanpa domain)
 
 ## Kontrak API
 
-Backend mengekspor `openapi.json` (`bun run openapi:export` di repo backend). Setelah kontrak berubah, jalankan `bun run api:generate` di sini dan commit `schema.d.ts`. File itu di-commit supaya build Vercel tidak bergantung pada backend.
+Backend mengekspor `openapi.json` (`bun run openapi:export` di repo backend). Setelah kontrak berubah, jalankan `bun run api:generate` di sini dan commit `schema.d.ts`. File itu di-commit supaya build produksi tidak bergantung pada checkout backend.
 
 ## Hal yang perlu diketahui
 

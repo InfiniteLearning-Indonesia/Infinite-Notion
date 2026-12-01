@@ -4,10 +4,10 @@ import { createHash } from "node:crypto";
  * Content Security Policy untuk hasil build.
  *
  * Dipasang sebagai `<meta http-equiv>` oleh plugin di `vite.config.ts`, bukan sebagai header
- * di `vercel.json`, karena host API dan collab berasal dari env (`VITE_API_URL`,
- * `VITE_COLLAB_URL`) sedangkan `vercel.json` statis dan domain tidak boleh ditulis langsung.
- * `frame-ancestors` tidak berlaku lewat meta; penolakan iframe dikirim lewat header
- * `X-Frame-Options` di `vercel.json`.
+ * di situs nginx, karena host API dan collab berasal dari env build (`VITE_API_URL`,
+ * `VITE_COLLAB_URL`) sedangkan domain tidak boleh ditulis langsung. `frame-ancestors` tidak
+ * berlaku lewat meta; penolakan iframe dikirim lewat header `X-Frame-Options` di situs nginx
+ * frontend (`deploy/vps/nginx-notion-web.conf` di repo backend).
  *
  * Hanya dipasang di build: dev server Vite memakai script inline untuk HMR.
  */
