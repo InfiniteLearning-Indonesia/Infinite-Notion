@@ -70,7 +70,7 @@ e2e/                 test Playwright; fixtures.ts (test + penjaga CSP), helpers.
 scripts/             check-brand.ts, csp.ts (CSP hasil build)
 ```
 
-Produksi: hasil build disajikan nginx di VPS bersama backend. Situs, header, dan cara deploy-nya ada di repo backend (`deploy/vps/nginx-notion-web.conf` dan `deploy/vps/deploy-web.sh`), bukan di repo ini.
+Frontend dideploy ke Vercel lewat integrasi GitHub dan dashboard web; API dan collab tetap di VPS. `vercel.json` menyediakan fallback SPA, header keamanan, dan cache aset. Atur `VITE_API_URL` dan `VITE_COLLAB_URL` pada environment Vercel yang sesuai (Preview atau Production).
 
 ## Konvensi
 
