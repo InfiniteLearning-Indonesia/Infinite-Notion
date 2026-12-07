@@ -68,8 +68,10 @@ function useNow(intervalMs: number): Date {
 function Frame({ children, header }: { children: React.ReactNode; header?: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex h-(--topbar-height) shrink-0 items-center justify-between gap-3 border-b px-4">
-        <BrandLogo className="min-w-0" />
+      <header className="flex min-h-12 shrink-0 items-center justify-between gap-3 border-b px-4">
+        <div className="flex min-w-0 items-center px-4 py-4">
+          <BrandLogo className="h-7 min-w-0" />
+        </div>
         {header}
       </header>
       <main className="flex flex-1 flex-col">{children}</main>
@@ -209,7 +211,7 @@ function OpenPage({ token, view }: { token: string; view: ShareView }) {
           >
             {accessRemainingText(expiresAt, now)}
           </span>
-          <span className="shrink-0 rounded-md bg-muted px-2 py-1 font-medium">
+          <span className="shrink-0 whitespace-nowrap rounded-md bg-muted px-2 py-1 font-medium">
             {shareStrings.readOnly}
           </span>
         </div>
